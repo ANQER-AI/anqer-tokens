@@ -249,6 +249,29 @@ carry `@keyframes`, so they are not in `tokens.css`.
    `git tag v0.2.0 && git push --tags`.
 5. Consumers move to the new tag in their `package.json`.
 
+## Testing
+
+There are no tests. The only check is the CI job `dist-is-current`: it rebuilds
+`dist/` from `tokens.mjs` and fails when the committed `dist/` differs. No test
+job time was recorded for it in the week of 3 to 10 December 2026.
+
+Which tests run where (AQM-4074):
+
+- **Check locally first.** Run `npm run check` before every push. CI confirms,
+  it is not the test environment. One push per CI result: never push into a run
+  that is still in progress.
+- **Every pull request runs everything.** In the larger anqer repos a pull
+  request runs only the affected tests, chosen by a tool and never by an agent's
+  judgement, and the full suite runs once before the merge and every night.
+  Here there is nothing to select from, so selection would cost more than it
+  saves. Revisit if the checks ever grow past about 20 job-hours a week.
+- **When tests are added**, for example that each token reaches all three
+  outputs with the same value, they test the generated files as consumers read
+  them, not a mock of the build. Add the step to `check.yml` and to
+  `npm run check`.
+- Human developers already work this way, carefully and fast. This section
+  makes it explicit for agents.
+
 ## Versioning
 
 [Semantic versioning](https://semver.org/), applied to tokens:
