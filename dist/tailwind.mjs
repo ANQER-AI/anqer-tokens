@@ -1,4 +1,4 @@
-// @anqer/tokens 1.0.0 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
+// @anqer/tokens 1.0.1 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
 // Tailwind CSS 3.4 preset: import anqer from '@anqer/tokens/tailwind'; presets: [anqer]
 
 const base = {
@@ -916,7 +916,9 @@ export default { ...{
         },
         "raised": "rgb(var(--anqer-color-raised-rgb) / <alpha-value>)",
         "mist": "rgb(var(--anqer-color-mist-rgb) / <alpha-value>)",
-        "slate": "rgb(var(--anqer-color-slate-rgb) / <alpha-value>)",
+        "slate": {
+          "DEFAULT": "rgb(var(--anqer-color-slate-rgb) / <alpha-value>)"
+        },
         "border": {
           "DEFAULT": "rgb(var(--anqer-color-border-rgb) / <alpha-value>)",
           "strong": "rgb(var(--anqer-color-border-strong-rgb) / <alpha-value>)"
