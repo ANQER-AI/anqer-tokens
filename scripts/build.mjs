@@ -101,60 +101,49 @@ for (const [name, target] of Object.entries(ds.alias)) {
 }
 
 const primaryNames = { DEFAULT: 'primary', hover: 'primary-hover', ink: 'primary-ink', tint: 'primary-tint', on: 'on-primary' };
-const primaryFlat = (set) =>
-  Object.fromEntries(Object.entries(set).map(([k, v]) => [primaryNames[k], v]));
-const primary = {
-  platform: primaryFlat(ds.primary.platform.light),
-  platformDark: primaryFlat(ds.primary.platform.dark),
+const primaryFlat = (set) => Object.fromEntries(Object.entries(set).map(([k, v]) => [primaryNames[k], v]));
+
+// The colours of each scope, flat by name.
+//   default      :root            0.5.0 colours unchanged + `primary` (= today's brand)
+//   ds           html.anqer-ds    0.5.0 names as aliases + every new name
+//   website      + data-anqer-surface="website": primary turns brand red
+//   dsDark       + data-theme="dark"
+//   websiteDark  both
+const darkOf = (name) => dsDark[name] ?? dsLight[name];
+const aliased = (pick) =>
+  Object.fromEntries(Object.entries(ds.alias).map(([n, t]) => [n, t === null ? colors[n] : pick(t)]));
+const colourScopes = {
+  default: { ...colors, ...primaryFlat(ds.primary.default) },
+  ds: { ...aliased((t) => dsLight[t]), ...dsLight, ...primaryFlat(ds.primary.platform.light) },
   website: primaryFlat(ds.primary.website.light),
+  dsDark: {
+    ...aliased(darkOf),
+    ...Object.fromEntries(Object.keys(dsLight).map((n) => [n, darkOf(n)])),
+    ...primaryFlat(ds.primary.platform.dark),
+  },
   websiteDark: primaryFlat(ds.primary.website.dark),
 };
 
-/** The colour sets, flat by colour name, as tokens.css writes them per scope. */
-const colourScopes = {
-  // :root — the 0.5.0 colours unchanged, plus every NEW design-system name.
-  default: { ...colors },
-  ds: {},
-  dsDark: {},
-  website: primary.website,
-  websiteDark: primary.websiteDark,
-};
-for (const [name, value] of Object.entries(dsLight)) if (!(name in colors)) colourScopes.default[name] = value;
-for (const [name, value] of Object.entries(primary.platform)) colourScopes.default[name] = value;
-// .anqer-ds — old names take their alias; new names repeat their light value
-// (so a nested .anqer-ds under a dark ancestor is complete on its own).
-for (const [name, target] of Object.entries(ds.alias)) colourScopes.ds[name] = target === null ? colors[name] : dsLight[target];
-Object.assign(colourScopes.ds, dsLight, primary.platform);
-// dark — every ds name, the aliases resolved against the dark set.
-const darkOf = (name) => dsDark[name] ?? dsLight[name];
-for (const [name, target] of Object.entries(ds.alias)) colourScopes.dsDark[name] = target === null ? colors[name] : darkOf(target);
-for (const name of Object.keys(dsLight)) colourScopes.dsDark[name] = darkOf(name);
-Object.assign(colourScopes.dsDark, primary.platformDark);
-
-/** Can every value this name ever takes be written as an `R G B` triplet? */
-const allNames = Object.keys(colourScopes.default);
+// A name whose every value is opaque hex is published as `R G B` channels too
+// (`--anqer-color-x-rgb`), and the preset reads the channels, so `bg-x/10` works.
 const opaque = new Set(
-  allNames.filter((name) =>
+  Object.keys(colourScopes.ds).filter((name) =>
     Object.values(colourScopes).every((scope) => !(name in scope) || isHex(scope[name])),
   ),
 );
-
-function hexOrRgbaToTriplet(v) {
-  if (isHex(v)) return hexToTriplet(v);
-  throw new Error(`no triplet for ${v}`);
+for (const name of Object.keys(colourScopes.default)) {
+  if (!(name in colourScopes.ds)) throw new Error(`${name} is on :root but not in .anqer-ds`);
 }
 
-/** CSS declarations of one colour scope. */
 function colourDecls(scope) {
-  const out = [];
+  const out = {};
   for (const [name, value] of Object.entries(scope)) {
-    out.push([`color-${name}`, value]);
-    if (opaque.has(name)) out.push([`color-${name}-rgb`, hexOrRgbaToTriplet(value)]);
+    out[`color-${name}`] = value;
+    if (opaque.has(name)) out[`color-${name}-rgb`] = hexToTriplet(value);
   }
-  return Object.fromEntries(out);
+  return out;
 }
 
-const fontStack = (stack) => cssFontStack(stack);
 const typeDecls = {};
 for (const [name, t] of Object.entries(ds.typeScale)) {
   typeDecls[`text-${name}-size`] = t.size;
@@ -163,71 +152,77 @@ for (const [name, t] of Object.entries(ds.typeScale)) {
   typeDecls[`text-${name}-weight`] = t.weight;
   typeDecls[`text-${name}-family`] = `var(--anqer-font-${t.family})`;
 }
+const prefixed = (prefix, obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [`${prefix}-${k}`, v]));
 
-// Non-colour design-system values: new names, so on :root.
-const dsRootOther = {
-  'font-mono': fontStack(ds.fontFamily.mono),
-  ...typeDecls,
-  ...Object.fromEntries(Object.entries(ds.space).map(([k, v]) => [`space-${k}`, v])),
-  ...Object.fromEntries(Object.entries(ds.radius).map(([k, v]) => [`radius-${k}`, v])),
-  ...Object.fromEntries(Object.entries(ds.shadow.light).map(([k, v]) => [`shadow-${k}`, v])),
-  ...Object.fromEntries(Object.entries(ds.blur).map(([k, v]) => [`blur-${k}`, v])),
-  ...Object.fromEntries(Object.entries(ds.duration).map(([k, v]) => [`duration-${k}`, v])),
-};
-// Old non-colour names that change inside .anqer-ds.
-const dsOther = {
-  'font-display': fontStack(ds.fontFamily.display),
-  'font-body': fontStack(ds.fontFamily.body),
-  ...Object.fromEntries(
-    Object.entries(ds.radiusAlias).map(([k, target]) => [`radius-${k}`, ds.radius[target]]),
-  ),
-};
-const dsDarkOther = Object.fromEntries(Object.entries(ds.shadow.dark).map(([k, v]) => [`shadow-${k}`, v]));
-
-// The full declaration set of each scope (what tokens.css writes and JSON shows).
 const cssScopes = {
-  default: { ...colourDecls(colourScopes.default), ...flatOther(), ...dsRootOther },
-  ds: { ...colourDecls(colourScopes.ds), ...dsOther },
+  // 0.5.0's `flat` first, in its order and with its values.
+  default: {
+    ...flat,
+    ...colourDecls(colourScopes.default),
+    'font-mono': cssFontStack(ds.monoDefault),
+  },
+  ds: {
+    ...colourDecls(colourScopes.ds),
+    'font-display': cssFontStack(ds.fontFamily.display),
+    'font-body': cssFontStack(ds.fontFamily.body),
+    'font-mono': cssFontStack(ds.fontFamily.mono),
+    ...Object.fromEntries(Object.entries(ds.radiusAlias).map(([k, t]) => [`radius-${k}`, ds.radius[t]])),
+    ...typeDecls,
+    ...prefixed('space', ds.space),
+    ...prefixed('radius', ds.radius),
+    ...prefixed('shadow', ds.shadow.light),
+    ...prefixed('blur', ds.blur),
+    ...prefixed('duration', ds.duration),
+  },
   website: colourDecls(colourScopes.website),
-  dsDark: { ...colourDecls(colourScopes.dsDark), ...dsDarkOther },
+  dsDark: { ...colourDecls(colourScopes.dsDark), ...prefixed('shadow', ds.shadow.dark) },
   websiteDark: colourDecls(colourScopes.websiteDark),
 };
-function flatOther() {
-  const out = {};
-  for (const [k, v] of Object.entries(flat)) if (!k.startsWith('color-')) out[k] = v;
-  return out;
-}
-// The 0.5.0 `flat` keys keep their order and values at the head of :root.
-cssScopes.default = { ...flat, ...cssScopes.default };
 
-export const SELECTORS = {
+const SELECTORS = {
   default: ':root',
-  ds: '.anqer-ds',
-  website: '.anqer-ds[data-surface="website"]',
-  dsDark: '.anqer-ds:is([data-theme="dark"], .dark)',
-  websiteDark: '.anqer-ds[data-surface="website"]:is([data-theme="dark"], .dark)',
+  ds: 'html.anqer-ds',
+  website: 'html.anqer-ds[data-anqer-surface="website"]',
+  dsDark: 'html.anqer-ds[data-theme="dark"]',
+  websiteDark: 'html.anqer-ds[data-anqer-surface="website"][data-theme="dark"]',
 };
 
+// { selector: { '--anqer-name': value } } — tokens.css and the preset's addBase.
+const base = Object.fromEntries(
+  Object.entries(SELECTORS).map(([scope, selector]) => [
+    selector,
+    Object.fromEntries(Object.entries(cssScopes[scope]).map(([k, v]) => [`--anqer-${k}`, v])),
+  ]),
+);
+
 // ── Tailwind 3.4 preset ──────────────────────────────────────────────────────
-// Colours reference the custom properties, so one utility class renders the
-// 0.5.0 value by default and the design-system value under .anqer-ds. Each
-// var() carries the default value as its fallback: an app that does not load
-// tokens.css still renders the default values.
+// Colours read the custom properties, so one utility renders the 0.5.0 value by
+// default and the design-system value under html.anqer-ds. A name that exists
+// on :root carries its :root value as the var() fallback, so an app whose
+// config drops the preset's plugin still renders 0.5.0. A NEW name has no
+// fallback: outside the scope its utility renders nothing, as before.
 
 function presetColour(name) {
   const fallback = colourScopes.default[name];
   if (opaque.has(name)) {
-    return `rgb(var(--anqer-color-${name}-rgb, ${hexToTriplet(fallback)}) / <alpha-value>)`;
+    const fb = fallback === undefined ? '' : `, ${hexToTriplet(fallback)}`;
+    return `rgb(var(--anqer-color-${name}-rgb${fb}) / <alpha-value>)`;
   }
-  return `color-mix(in srgb, var(--anqer-color-${name}, ${fallback}) calc(<alpha-value> * 100%), transparent)`;
+  const fb = fallback === undefined ? '' : `, ${fallback}`;
+  return `color-mix(in srgb, var(--anqer-color-${name}${fb}) calc(<alpha-value> * 100%), transparent)`;
 }
 
-/** Rebuilds a nested colour tree with the preset value at each leaf. */
-function presetTree(tree, prefix = '') {
+function treeOf(tree, leaf, prefix = '') {
   const out = {};
   for (const [key, value] of Object.entries(tree)) {
     const name = key === 'DEFAULT' ? prefix : prefix ? `${prefix}-${key}` : key;
-    out[key] = typeof value === 'string' ? presetColour(name) : presetTree(value, name);
+    if (typeof value === 'string') {
+      const v = leaf(name);
+      if (v !== undefined) out[key] = v;
+    } else {
+      const sub = treeOf(value, leaf, name);
+      if (Object.keys(sub).length) out[key] = sub;
+    }
   }
   return out;
 }
@@ -240,37 +235,32 @@ function deepMerge(a, b) {
   for (const [k, v] of Object.entries(b)) {
     if (typeof v === 'object' && typeof out[k] === 'object') out[k] = deepMerge(out[k], v);
     else if (typeof v === 'object' && typeof out[k] === 'string') {
-      for (const [sub, leaf] of Object.entries(flattenColors(v, k))) {
-        if (sub !== k) out[sub] = leaf;
-      }
+      for (const [sub, leaf] of Object.entries(flattenColors(v, k))) if (sub !== k) out[sub] = leaf;
     } else out[k] = v;
   }
   return out;
 }
 
-const colourTree = deepMerge(
-  deepMerge(tokens.color, ds.color),
-  { primary: { DEFAULT: '-', hover: '-', ink: '-', tint: '-' }, 'on-primary': '-' },
-);
+const colourTree = deepMerge(deepMerge(tokens.color, ds.color), {
+  primary: { DEFAULT: '-', hover: '-', ink: '-', tint: '-' },
+  'on-primary': '-',
+});
 
 const varStack = (name, stack) => [`var(--anqer-font-${name}, ${cssFontStack(stack)})`];
 
 const preset = {
   theme: {
     extend: {
-      colors: presetTree(colourTree),
+      colors: treeOf(colourTree, presetColour),
       fontFamily: {
         ...tokens.fontFamily,
         body: varStack('body', tokens.fontFamily.body),
         display: varStack('display', tokens.fontFamily.display),
-        mono: varStack('mono', ds.fontFamily.mono),
+        mono: varStack('mono', ds.monoDefault),
       },
       fontSize: {
         ...Object.fromEntries(
-          Object.entries(tokens.fontSize).map(([name, { size, lineHeight }]) => [
-            name,
-            [size, { lineHeight }],
-          ]),
+          Object.entries(tokens.fontSize).map(([name, { size, lineHeight }]) => [name, [size, { lineHeight }]]),
         ),
         ...Object.fromEntries(
           Object.entries(ds.typeScale).map(([name, t]) => [
@@ -280,18 +270,16 @@ const preset = {
         ),
       },
       borderRadius: Object.fromEntries(
-        Object.entries(tokens.borderRadius).map(([name, value]) => [
-          name,
-          `var(--anqer-radius-${name}, ${value})`,
-        ]),
+        Object.entries(tokens.borderRadius).map(([name, value]) => [name, `var(--anqer-radius-${name}, ${value})`]),
       ),
+      // New names, no fallback (Tailwind's own shadow-xs/-sm stay untouched).
       boxShadow: Object.fromEntries(
         Object.keys(ds.shadow.light)
-          .filter((k) => !['xs', 'sm'].includes(k)) // Tailwind's own shadow-sm stays
-          .map((k) => [k, `var(--anqer-shadow-${k}, ${ds.shadow.light[k]})`]),
+          .filter((k) => !['xs', 'sm'].includes(k))
+          .map((k) => [k, `var(--anqer-shadow-${k})`]),
       ),
-      backdropBlur: Object.fromEntries(Object.entries(ds.blur).map(([k, v]) => [k, v])),
-      transitionDuration: Object.fromEntries(Object.entries(ds.duration).map(([k, v]) => [k, v])),
+      backdropBlur: { ...ds.blur },
+      transitionDuration: { ...ds.duration },
       keyframes: tokens.keyframes,
       animation: tokens.animation,
       spacing: tokens.spacing,
@@ -300,34 +288,56 @@ const preset = {
   },
 };
 const presetJson = JSON.stringify(preset, null, 2);
+const baseJson = JSON.stringify(base, null, 2);
+
+// Hex (and rgba) values, nested like the preset, per scope: for code that
+// READS a colour value instead of writing a class.
+const hex = Object.fromEntries(
+  Object.keys(SELECTORS).map((scope) => [scope, treeOf(colourTree, (n) => colourScopes[scope][n])]),
+);
+const hexJson = JSON.stringify(hex, null, 2);
 
 // ── write ────────────────────────────────────────────────────────────────────
 
 mkdirSync(dist, { recursive: true });
 
 const css = [`/* ${HEADER} */`];
-for (const [scope, selector] of Object.entries(SELECTORS)) {
+for (const [selector, decls] of Object.entries(base)) {
   css.push(`${selector} {`);
-  for (const [name, value] of Object.entries(cssScopes[scope])) css.push(`  --anqer-${name}: ${value};`);
+  for (const [name, value] of Object.entries(decls)) css.push(`  ${name}: ${value};`);
   css.push('}');
 }
 css.push('');
 writeFileSync(join(dist, 'tokens.css'), css.join('\n'));
 
+const PLUGIN = `// Emits the custom properties (the same blocks as tokens.css), so an app that
+// uses the preset needs no tokens.css import. Tailwind drops a base rule whose
+// class it never saw in the content, hence the safelist for \`anqer-ds\`.
+function anqerTokens({ addBase }) {
+  addBase(base);
+}`;
 writeFileSync(
   join(dist, 'tailwind.cjs'),
-  `// ${HEADER}\n// Tailwind CSS 3.4 preset: presets: [require('@anqer/tokens/tailwind')]\n'use strict';\n\nmodule.exports = ${presetJson};\n`,
+  `// ${HEADER}\n// Tailwind CSS 3.4 preset: presets: [require('@anqer/tokens/tailwind')]\n'use strict';\n\nconst base = ${baseJson};\n\n${PLUGIN}\n\nmodule.exports = { ...${presetJson}, plugins: [anqerTokens], safelist: ['anqer-ds'] };\n`,
 );
 writeFileSync(
   join(dist, 'tailwind.mjs'),
-  `// ${HEADER}\n// Tailwind CSS 3.4 preset: import anqer from '@anqer/tokens/tailwind'; presets: [anqer]\n\nexport default ${presetJson};\n`,
+  `// ${HEADER}\n// Tailwind CSS 3.4 preset: import anqer from '@anqer/tokens/tailwind'; presets: [anqer]\n\nconst base = ${baseJson};\n\n${PLUGIN}\n\nexport default { ...${presetJson}, plugins: [anqerTokens], safelist: ['anqer-ds'] };\n`,
+);
+writeFileSync(
+  join(dist, 'hex.cjs'),
+  `// ${HEADER}\n// Colour values per scope: require('@anqer/tokens/hex').default.brand\n'use strict';\n\nmodule.exports = ${hexJson};\n`,
+);
+writeFileSync(
+  join(dist, 'hex.mjs'),
+  `// ${HEADER}\n// Colour values per scope: import hex from '@anqer/tokens/hex'; hex.default.brand\n\nexport default ${hexJson};\n`,
 );
 
 const json = {
   version: pkg.version,
-  // The default set (:root), as in 0.5.0 plus the new design-system names.
+  // The :root set: 0.5.0 unchanged, plus `primary`, `font-mono` and channels.
   flat: cssScopes.default,
-  // The 0.5.0 trees, unchanged: hex values a consumer can compute with.
+  // The 0.5.0 trees, unchanged.
   nested: {
     color: tokens.color,
     fontFamily: tokens.fontFamily,
@@ -338,8 +348,9 @@ const json = {
     keyframes: tokens.keyframes,
     animation: tokens.animation,
   },
-  // The design system: every scope tokens.css writes, by selector, plus the
-  // source trees, for the design-system site's token tables.
+  // Colour values per scope, nested like the preset (same as dist/hex.*).
+  hex,
+  // The design system: every scope tokens.css writes, plus the source trees.
   ds: {
     selectors: SELECTORS,
     scopes: {
@@ -353,4 +364,6 @@ const json = {
 };
 writeFileSync(join(dist, 'tokens.json'), `${JSON.stringify(json, null, 2)}\n`);
 
-console.log(`dist/ written: ${Object.keys(cssScopes.default).length} tokens on :root, ${Object.keys(cssScopes.dsDark).length} in dark`);
+console.log(
+  `dist/ written: ${Object.keys(cssScopes.default).length} on :root, ${Object.keys(cssScopes.ds).length} in html.anqer-ds, ${Object.keys(cssScopes.dsDark).length} in dark`,
+);

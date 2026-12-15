@@ -69,7 +69,7 @@ function hexToTriplet(hex) {
 
 /** The custom property a preset value reads, and its fallback. */
 function presetVar(value) {
-  const m = /var\(--anqer-([a-z0-9-]+), (.+?)\)(?: \/ <alpha-value>\)| calc\(|$)/.exec(value);
+  const m = /var\(--anqer-([a-z0-9-]+)(?:, (.+?))?\)(?: \/ <alpha-value>\)| calc\(|$)/.exec(value);
   return m ? { name: m[1], fallback: m[2] } : null;
 }
 
@@ -131,14 +131,18 @@ for (const [scope, selector] of Object.entries(json.ds.selectors)) {
     fail(`tokens.css ${selector} and tokens.json ds.scopes.${scope} differ`);
   }
 }
-// The preset's var() names exist on :root, and its fallbacks are :root's values.
+// The preset's var() names exist on :root or in html.anqer-ds; a name on :root
+// always carries a fallback equal to its :root value (so the bump is invisible
+// even if a consumer drops the preset's plugin).
+const dsCss = css['html.anqer-ds'];
 function walkPreset(node, path) {
   if (typeof node === 'string') {
-    for (const m of node.matchAll(/var\(--anqer-([a-z0-9-]+), /g)) {
+    for (const m of node.matchAll(/var\(--anqer-([a-z0-9-]+)(, |\))/g)) {
+      const name = m[1];
       const ref = presetVar(node.slice(m.index));
-      if (!(m[1] in rootCss)) fail(`preset ${path}: --anqer-${m[1]} is not defined in tokens.css`);
-      else if (ref && ref.fallback !== rootCss[m[1]]) {
-        fail(`preset ${path}: fallback ${ref.fallback} ≠ tokens.css ${rootCss[m[1]]}`);
+      if (!(name in rootCss) && !(name in dsCss)) fail(`preset ${path}: --anqer-${name} is defined nowhere`);
+      if (name in rootCss && (!ref || ref.fallback !== rootCss[name])) {
+        fail(`preset ${path}: --anqer-${name} needs the fallback ${rootCss[name]}, has ${ref?.fallback}`);
       }
     }
     return;
@@ -149,19 +153,68 @@ function walkPreset(node, path) {
   }
 }
 walkPreset(presetExt, '');
-// Every name the design-system scopes set is also defined on :root, so a var()
-// never resolves to nothing outside the scope.
+// The narrower scopes only override names html.anqer-ds defines; :root names
+// are all redefined in html.anqer-ds.
 for (const [selector, decls] of Object.entries(css)) {
+  if (selector === ':root' || selector === 'html.anqer-ds') continue;
   for (const name of Object.keys(decls)) {
-    if (!(name in rootCss)) fail(`${selector} sets --anqer-${name}, which :root does not define`);
+    if (!(name in dsCss)) fail(`${selector} sets --anqer-${name}, which html.anqer-ds does not`);
   }
 }
+for (const name of Object.keys(rootCss)) {
+  if (name.startsWith('color-') && !(name in dsCss)) fail(`:root colour --anqer-${name} is missing in html.anqer-ds`);
+}
+// The preset's plugin emits exactly tokens.css.
+let emitted;
+for (const plugin of preset.plugins ?? []) plugin({ addBase: (b) => (emitted = b) });
+const cssAsBase = Object.fromEntries(
+  Object.entries(css).map(([sel, d]) => [sel, Object.fromEntries(Object.entries(d).map(([k, v]) => [`--anqer-${k}`, v]))]),
+);
+try {
+  deepStrictEqual(emitted, cssAsBase);
+} catch {
+  fail("the preset's addBase blocks differ from tokens.css");
+}
+if (!preset.safelist?.includes('anqer-ds')) fail('preset safelist lacks anqer-ds: Tailwind would drop the scope blocks');
 // ESM and CommonJS presets are the same object.
 const esm = (await import(join(root, 'dist/tailwind.mjs'))).default;
+let esmBase;
+for (const plugin of esm.plugins ?? []) plugin({ addBase: (b) => (esmBase = b) });
 try {
-  deepStrictEqual(esm, preset);
+  deepStrictEqual(JSON.parse(JSON.stringify(esm)), JSON.parse(JSON.stringify(preset)));
+  deepStrictEqual(esmBase, emitted);
 } catch {
   fail('dist/tailwind.mjs and dist/tailwind.cjs differ');
+}
+// The hex export equals the colour values of each scope.
+const hexCjs = require(join(root, 'dist/hex.cjs'));
+const hexEsm = (await import(join(root, 'dist/hex.mjs'))).default;
+function flattenTree(tree, prefix = '') {
+  const out = {};
+  for (const [k, v] of Object.entries(tree)) {
+    const n = k === 'DEFAULT' ? prefix : prefix ? `${prefix}-${k}` : k;
+    Object.assign(out, typeof v === 'string' ? { [n]: v } : flattenTree(v, n));
+  }
+  return out;
+}
+const colourOnly = (decls) =>
+  Object.fromEntries(
+    Object.entries(decls ?? {})
+      .filter(([k]) => k.startsWith('color-') && !k.endsWith('-rgb'))
+      .map(([k, v]) => [k.slice(6), v]),
+  );
+for (const [scope, selector] of Object.entries(json.ds.selectors)) {
+  try {
+    deepStrictEqual(flattenTree(json.hex[scope]), colourOnly(css[selector]));
+    deepStrictEqual(hexCjs[scope], json.hex[scope]);
+    deepStrictEqual(hexEsm[scope], json.hex[scope]);
+  } catch {
+    fail(`hex.${scope} differs from tokens.css ${selector}`);
+  }
+}
+// The 0.5.0 colour values are what `hex.default` reports.
+for (const [name, value] of Object.entries(flattenTree(baseJson.nested.color))) {
+  if (flattenTree(json.hex.default)[name] !== value) fail(`hex.default.${name} ≠ 0.5.0 ${value}`);
 }
 
 if (failures.length) {

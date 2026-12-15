@@ -12,6 +12,11 @@
       "default": "./dist/tailwind.cjs"
     },
     "./tokens.json": "./dist/tokens.json",
+    "./hex": {
+      "import": "./dist/hex.mjs",
+      "require": "./dist/hex.cjs",
+      "default": "./dist/hex.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

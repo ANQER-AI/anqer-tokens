@@ -264,13 +264,15 @@ export const animation = {
 // artifact (claude.ai artifact Exzyb84CrMK3VqW84pmmt2, version 1797337858-76ad,
 // css/anqer.css and the "Backgrounds and whites" table in index.html). It
 // switches on with the class `anqer-ds` on <html>:
-//   - every NEW name below is defined on `:root` already (a new name changes
-//     nothing that existed), with its light value;
+//   - every NEW name below exists only inside `.anqer-ds` (outside it a new
+//     utility such as `bg-surface` renders nothing, as before); the one
+//     exception is `primary`, which is today's brand outside the scope;
 //   - every OLD name above takes the design-system value named in `dsAlias`,
 //     but only inside `.anqer-ds` (deprecated aliases);
-//   - `.anqer-ds` + `[data-theme=dark]` or `.dark` on <html> switches to dark;
+//   - `[data-theme="dark"]` on the same <html> switches to dark (tokens
+//     only: no app has a dark theme yet);
 //   - `primary` is teal on the platform and tools, brand red when
-//     `data-surface="website"` is on <html>.
+//     `data-anqer-surface="website"` is on <html>.
 
 // ── Design system: colours, light ────────────────────────────────────────────
 
@@ -315,9 +317,10 @@ export const dsColor = {
   // Grounds, from the page up. `paper-content` is the page of a document, a
   // slide or a file preview: it stays white in dark.
   paper: { DEFAULT: DS_PAPER, content: DS_WHITE },
-  surface: { DEFAULT: DS_WHITE },
+  // `surface-inset` is the artifact's `--inset`: renamed, because a colour
+  // named `inset` would turn Tailwind's own `ring-inset` into a ring colour.
+  surface: { DEFAULT: DS_WHITE, inset: DS_PAPER },
   raised: DS_WHITE,
-  inset: DS_PAPER,
   mist: '#e7ecf2',
   slate: '#637587',
   border: { DEFAULT: '#d9e0e8', strong: '#c9d1db' },
@@ -365,9 +368,8 @@ export const dsColorDark = {
   neutral: { DEFAULT: '#e6edf6', fill: '#1b3358' },
   ink: { DEFAULT: '#e6edf6', soft: '#b0bac7', hover: '#233f69', press: '#152a47' },
   paper: { DEFAULT: '#0a111a', content: DS_WHITE },
-  surface: { DEFAULT: '#131b27' },
+  surface: { DEFAULT: '#131b27', inset: '#17212f' },
   raised: '#192434',
-  inset: '#17212f',
   mist: '#1d2735',
   slate: '#9098a4',
   border: { DEFAULT: '#283342', strong: '#3b4656' },
@@ -395,9 +397,16 @@ export const dsColorDark = {
 
 // ── Design system: the surface rule (R11) ────────────────────────────────────
 // `primary` is the action colour. Teal on the platform and tools; brand red on
-// the website (`data-surface="website"`). Inside the platform red is danger's.
+// the website (`data-anqer-surface="website"` on <html>). Inside the platform
+// red is danger's.
+//
+// `default` is `primary` OUTSIDE .anqer-ds: today's brand red, so an app can
+// rename its action classes from `brand` to `primary` first, with no visible
+// change. 0.5.0 has no ink or tint for brand: `ink` repeats brand, and `tint`
+// is brand at 8 %, the alpha the 0.5.0 README shows for a brand wash.
 
 export const dsPrimary = {
+  default: { DEFAULT: BRAND, hover: BRAND_HOVER, ink: BRAND, tint: 'rgba(228,30,6,0.08)', on: '#ffffff' },
   platform: {
     light: { DEFAULT: '#1192a5', hover: '#0f8597', ink: '#0b6f7d', tint: '#e0f5f8', on: DS_WHITE },
     // Dark fills from the artifact's `--primary-fill` / `--primary-hover`.
@@ -466,7 +475,7 @@ export const dsAlias = {
   'action-ink': 'accent-ink',
   'surface-chrome': 'surface',
   'surface-wash': 'paper',
-  'surface-well': 'inset',
+  'surface-well': 'surface-inset',
   'rule-strong': 'border-strong',
   'rule-hairline': 'border',
   'rule-soft': 'border',
@@ -489,6 +498,10 @@ export const dsAlias = {
 };
 
 // ── Design system: type ──────────────────────────────────────────────────────
+
+// Outside .anqer-ds `font-mono` keeps Tailwind's own mono stack, so the
+// `font-mono` class renders as before.
+export const monoDefault = ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'monospace'];
 
 export const dsFontFamily = {
   display: ['Manrope', 'system-ui', 'sans-serif'],
@@ -569,6 +582,7 @@ export const ds = {
   color: dsColor,
   colorDark: dsColorDark,
   primary: dsPrimary,
+  monoDefault,
   alias: dsAlias,
   fontFamily: dsFontFamily,
   typeScale: dsTypeScale,
