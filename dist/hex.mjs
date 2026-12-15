@@ -1,4 +1,4 @@
-// @anqer/tokens 1.0.0 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
+// @anqer/tokens 1.0.1 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
 // Colour values per scope: import hex from '@anqer/tokens/hex'; hex.default.brand
 
 export default {

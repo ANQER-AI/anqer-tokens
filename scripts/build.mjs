@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import tokens from '../tokens.mjs';
+import { TAILWIND_PALETTES } from './tailwind-palettes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -246,12 +247,18 @@ const colourTree = deepMerge(deepMerge(tokens.color, ds.color), {
   'on-primary': '-',
 });
 
+function keepPalettes(colours) {
+  const out = { ...colours };
+  for (const name of TAILWIND_PALETTES) if (typeof out[name] === 'string') out[name] = { DEFAULT: out[name] };
+  return out;
+}
+
 const varStack = (name, stack) => [`var(--anqer-font-${name}, ${cssFontStack(stack)})`];
 
 const preset = {
   theme: {
     extend: {
-      colors: treeOf(colourTree, presetColour),
+      colors: keepPalettes(treeOf(colourTree, presetColour)),
       fontFamily: {
         ...tokens.fontFamily,
         body: varStack('body', tokens.fontFamily.body),

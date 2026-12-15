@@ -217,6 +217,16 @@ for (const [name, value] of Object.entries(flattenTree(baseJson.nested.color))) 
   if (flattenTree(json.hex.default)[name] !== value) fail(`hex.default.${name} ≠ 0.5.0 ${value}`);
 }
 
+// ── 3. no preset colour replaces one of Tailwind's own palettes ──────────────
+// A string under a palette name (`slate`) replaces the whole scale on merge, so
+// `bg-slate-50` stops existing (AQM-4123). Such a name must be an object.
+const { TAILWIND_PALETTES } = await import(join(root, 'scripts/tailwind-palettes.mjs'));
+for (const name of TAILWIND_PALETTES) {
+  for (const [label, p] of [['cjs', presetExt], ['esm', esm.theme.extend]]) {
+    if (typeof p.colors[name] === 'string') fail(`preset (${label}) colour ${name} is a string and would replace Tailwind's ${name} palette`);
+  }
+}
+
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'));
   console.error(`\n${failures.length} check(s) failed.`);

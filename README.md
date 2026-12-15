@@ -20,7 +20,7 @@ Install a tagged version straight from GitHub:
 ```json
 {
   "dependencies": {
-    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v1.0.0"
+    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v1.0.1"
   }
 }
 ```
@@ -82,6 +82,10 @@ tokens.nested.color.accent.ink; // '#2f6f92'
 ```
 
 ## Design system (1.0.0)
+
+> **1.0.1:** a new colour whose name is one of Tailwind's own palettes (`slate`) is
+> an object with `DEFAULT`, so Tailwind's `slate-50…950` stay available. 1.0.0
+> replaced the whole palette; use 1.0.1.
 
 1.0.0 carries every value of the anqer Design System (Nick's artifact, AQM-4112),
 light and dark. It is opt-in. **Bumping to 1.0.0 changes nothing you can see**:
