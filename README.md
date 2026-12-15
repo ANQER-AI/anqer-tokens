@@ -7,7 +7,8 @@ three ways from a single source file:
 | --- | --- |
 | `dist/tailwind.cjs` / `dist/tailwind.mjs` | a Tailwind CSS 3.4 preset |
 | `dist/tokens.css` | CSS custom properties on `:root`, prefixed `--anqer-` |
-| `dist/tokens.json` | everything else (`flat` and `nested` values) |
+| `dist/tokens.json` | everything else (`flat`, `nested`, `hex` and `ds` values) |
+| `dist/hex.mjs` / `dist/hex.cjs` | colour values per scope, for code that reads a colour |
 
 The source of truth is [`tokens.mjs`](tokens.mjs). `dist/` is generated from
 it and committed, so the package installs without a build step.
@@ -19,7 +20,7 @@ Install a tagged version straight from GitHub:
 ```json
 {
   "dependencies": {
-    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v0.1.0"
+    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v1.0.0"
   }
 }
 ```
@@ -48,8 +49,11 @@ module.exports = {
 };
 ```
 
-The preset only uses `theme.extend`, so Tailwind's default palette and type
-scale stay available. It carries no `content` and no plugins.
+The preset uses `theme.extend`, so Tailwind's default palette and type scale
+stay available. It carries no `content`. Since 1.0.0 it carries one plugin,
+which writes the custom properties of `tokens.css` into Tailwind's base layer,
+and it safelists the class `anqer-ds` (see [Design system](#design-system-100)).
+An app that uses the preset needs no `tokens.css` import.
 
 ```html
 <button class="bg-brand hover:bg-brand-hover text-white">Start</button>
@@ -77,7 +81,206 @@ tokens.flat['color-brand']; // '#e41e06'
 tokens.nested.color.accent.ink; // '#2f6f92'
 ```
 
-## Tokens
+## Design system (1.0.0)
+
+1.0.0 carries every value of the anqer Design System (Nick's artifact, AQM-4112),
+light and dark. It is opt-in. **Bumping to 1.0.0 changes nothing you can see**:
+`:root` keeps every 0.5.0 name with its 0.5.0 value, and `npm run check` proves
+it against the 0.5.0 output kept in `test/`.
+
+### Switching it on
+
+| On `<html>` | Effect |
+| --- | --- |
+| `class="anqer-ds"` | every 0.5.0 name takes its design-system value; all new names exist |
+| `data-anqer-surface="website"` | `primary` turns brand red (default inside the scope: teal) |
+| `data-theme="dark"` | the dark values (tokens only: no app has a dark theme yet) |
+
+Each app puts the class behind its own feature flag. The selectors are
+`html.anqer-ds`, `html.anqer-ds[data-anqer-surface="website"]`,
+`html.anqer-ds[data-theme="dark"]` and both attributes together.
+`data-anqer-surface` is not `data-surface`, which `@anqer/ui`'s `<Card>`
+already uses.
+
+### How one class follows the scope
+
+Preset colours read the custom properties:
+`rgb(var(--anqer-color-brand-rgb, 228 30 6) / <alpha-value>)`. Every opaque
+colour is published as channels (`--anqer-color-brand-rgb: 228 30 6`) as well as
+hex, so opacity modifiers like `bg-brand/10` keep working. A colour that is
+`rgba()` in some scope (the dark tints, glass, veils, `primary-tint`, and the
+0.5.0 names that alias a tint) is written with `color-mix()` instead, which
+also takes a modifier.
+
+A name that exists in 0.5.0 carries its 0.5.0 value as the `var()` fallback, so
+it renders as before even where the preset's plugin is dropped. A **new** name
+(`bg-surface`, `text-slate`, `bg-danger-tint`, …) has no fallback and exists
+only inside `html.anqer-ds`. Outside it the class renders nothing, exactly as an
+unknown class did in 0.5.0. That matters: the CRM already writes `bg-surface`
+and `bg-danger-tint`, which do nothing today.
+
+### `brand` and `primary` (R11)
+
+`brand` stays brand red (`#e11d3c` inside the scope). The action colour is the
+semantic `primary` family: `primary`, `primary-hover`, `primary-ink`,
+`primary-tint`, `on-primary`.
+
+| Where | `primary` |
+| --- | --- |
+| outside the scope | today's brand, `#e41e06` (hover `#c91a05`) |
+| `html.anqer-ds` (platform, tools) | teal `#1192a5` |
+| `html.anqer-ds[data-anqer-surface="website"]` | brand red `#e11d3c` |
+
+Because `primary` equals today's brand outside the scope, an app can rename its
+action classes from `brand` to `primary` first, with no visible change, and then
+switch the scope on. Inside the platform, red belongs to `danger`.
+
+### New names
+
+Colours: `brand-dark`, `brand-light`, `accent-strong`, `accent-tint`,
+`accent-hover`, `cherry-light`, `cherry-tint`, `cherry-ink`, `neutral`,
+`neutral-fill`, `ink-soft`, `ink-hover`, `ink-press`, `paper`, `paper-content`,
+`surface`, `surface-inset`, `raised`, `mist`, `slate`, `border`,
+`border-strong`, `grey-50` to `grey-900`, `danger-tint`, `danger-hover`,
+`success`, `warning`, `orange`, `blue`, `purple` (each with `-tint` and `-ink`),
+`ai-ink`, `sea-0` to `sea-3`, `glass-frosted`, `glass-edge`, `veil-navy`,
+`veil-paper`, and the `primary` family.
+
+`surface-inset` is the artifact's `--inset`. It is renamed because a colour
+named `inset` would turn Tailwind's own `ring-inset` into a ring colour.
+`paper-content` is the page of a document, a slide or a file preview; it stays
+white in dark.
+
+Other values, as custom properties inside the scope: `--anqer-space-1` to
+`--anqer-space-24`, `--anqer-radius-sm|md|lg|xl|pill`, `--anqer-shadow-*`,
+`--anqer-blur-clear|frosted|panel`, `--anqer-duration-ui|enter|scroll|ambient`,
+`--anqer-font-mono`, and for each type style `--anqer-text-<style>-size`,
+`-line-height`, `-letter-spacing`, `-weight` and `-family`. In Tailwind:
+`text-number-xl`, `text-display-xl|l|m`, `text-title`, `text-lead`,
+`text-body`, `text-small`, `text-eyebrow`, `text-label`, `text-button`,
+`text-table-head`, `text-caption`, `text-code`, `text-code-inline`, `text-kbd`
+(size, line height, tracking and weight); `shadow-card|lift|pop|glass|brand|btn|btn-brand|btn-ink|btn-accent|press`;
+`backdrop-blur-clear|frosted|panel`; `duration-ui|enter|scroll|ambient`.
+Tailwind's own `rounded-*`, `shadow-xs`, `shadow-sm` and spacing scale are not
+touched.
+
+Fonts inside the scope: `font-display` Manrope, `font-body` Fira Sans,
+`font-mono` JetBrains Mono. Outside it `font-mono` is Tailwind's own mono stack,
+as before. `rounded-button` becomes `radius-md` (14 px).
+
+### Deprecated names (R4)
+
+Inside the scope each 0.5.0 colour takes the value of a design-system colour,
+in light and dark. The names keep working; new code uses the right-hand name.
+
+| 0.5.0 name | Takes the value of |
+| --- | --- |
+| `navy` | `neutral-fill` |
+| `navy-ink` | `ink` |
+| `navy-hover` | `ink-hover` |
+| `brand` | `brand` |
+| `brand-hover` | `brand-hover` |
+| `accent` | `accent` |
+| `accent-ink` | `accent-ink` |
+| `spark` | `warning` |
+| `canvas` | `paper` |
+| `th-bg` | `grey-50` |
+| `line` | `border` |
+| `row-hover` | `grey-100` |
+| `muted` | `slate` |
+| `surface-2` | `mist` |
+| `info` | `blue` |
+| `info-hover` | `blue-ink` |
+| `ok` | `success` |
+| `ok-ink` | `success-ink` |
+| `warn` | `warning` |
+| `warn-ink` | `warning-ink` |
+| `danger` | `danger` |
+| `danger-ink` | `danger-ink` |
+| `fit-yes` | `success` |
+| `fit-yes-ink` | `success-ink` |
+| `fit-yes-ink-strong` | `success-ink` |
+| `fit-yes-on-navy` | `success-tint` |
+| `fit-no` | `danger` |
+| `fit-no-ink` | `danger-ink` |
+| `fit-no-ink-strong` | `danger-ink` |
+| `fit-no-on-navy` | `danger-tint` |
+| `setup-done` | `success` |
+| `setup-done-ink` | `success-ink` |
+| `setup-next` | `accent-strong` |
+| `setup-next-line` | `accent` |
+| `setup-next-bg` | `accent-tint` |
+| `setup-next-ink` | `accent-ink` |
+| `setup-open` | `grey-300` |
+| `setup-short` | `warning` |
+| `setup-short-line` | `warning` |
+| `setup-short-ink` | `warning-ink` |
+| `setup-short-bg` | `warning-tint` |
+| `brand-mark` | `brand` |
+| `cherry` | `cherry` |
+| `action` | `accent` |
+| `action-ink` | `accent-ink` |
+| `surface-chrome` | `surface` |
+| `surface-wash` | `paper` |
+| `surface-well` | `surface-inset` |
+| `rule-strong` | `border-strong` |
+| `rule-hairline` | `border` |
+| `rule-soft` | `border` |
+| `rule-hairline-soft` | `grey-200` |
+| `ink` | `ink` |
+| `ink-chrome` | `ink` |
+| `ink-body` | `ink-soft` |
+| `ink-muted` | `slate` |
+| `ink-secondary` | `slate` |
+| `ink-faint` | `grey-400` |
+| `ink-dim` | `grey-400` |
+| `ink-fainter` | `grey-400` |
+| `ink-dimmer` | `grey-300` |
+| `ok-strong` | `success` |
+| `quantity-0` | its 0.5.0 value (no counterpart) |
+| `quantity-1` | its 0.5.0 value (no counterpart) |
+| `quantity-2` | its 0.5.0 value (no counterpart) |
+| `quantity-3` | its 0.5.0 value (no counterpart) |
+
+### Dark (R12)
+
+Values from the artifact's dark theme and its "Backgrounds and whites" table:
+page `#0a111a`, surface `#131b27`, inset `#17212f`, hover `#1d2735`, raised
+`#192434`, line `#283342`, navy fill `#1b3358`, ink `#e6edf6`. Functional tints
+turn deep (`rgba()` at 15 to 16 %), their inks light.
+
+The artifact gives no dark value for these, so they keep their light value:
+`sea-0` to `sea-3` and `veil-navy` (dark by nature), `shadow-brand`,
+`shadow-btn-brand`, `shadow-btn-accent`. The website `primary-tint` in dark is
+derived (`rgba(239,58,84,0.15)`, the pattern of the other dark tints) and is an
+open question for Nick. The artifact's CSS also has `--inset: #080e17` in dark
+and `#eef2f6` in light; this package follows the table (`#17212f`, `#f8fafc`).
+
+### Reading a colour value
+
+Since 1.0.0 the preset's colours are `rgb(var(...) / <alpha-value>)` strings,
+not hex. Code that reads them as values switches to the hex export:
+
+```js
+import hex from '@anqer/tokens/hex';
+hex.default.muted;      // '#8b93a1', the :root (0.5.0) value
+hex.ds.accent.ink;      // '#0b6f7d', inside html.anqer-ds
+hex.dsDark.surface.DEFAULT; // '#131b27'
+```
+
+`tokens.json` carries the same under `hex`, and `nested` stays the 0.5.0 tree.
+
+### Upgrade notes per consumer
+
+| Consumer | How it reads the package | What to do on the bump |
+| --- | --- | --- |
+| `@anqer/ui` | re-exports the preset as `{ theme: { extend: { ...tokens.theme.extend } } }`; `src/tokens.ts` reads `tokens.json` `nested.color` | Pass the preset on whole (`presets: [tokens]`) or copy `plugins` and `safelist` too, or the scope blocks never reach the apps (the 0.5.0 values still render through the fallbacks). Its tests that read preset colours as hex (`fit`, `tone`, `action-alias`, `List`) move to `@anqer/tokens/hex`. `nested.color` is unchanged. |
+| anqer-frontend | preset through `@anqer/ui`; `tailwind.config.ts` reads `muted`, `accent.ink` and `danger` from the preset; `palette-contrast.test.ts` reads `tokens.json` `nested.color` | The config readers get `rgb(var(...))` strings. They still work as Tailwind colours, including inside `var(--c-text-muted, ...)`, but any use as a plain CSS value or in a contrast computation must read `@anqer/tokens/hex` `default`. The contrast test needs no change. |
+| anqer-crm | preset through `@anqer/ui`; defines its own `accent-tint` | Its own `accent-tint` overrides the preset's, also inside the scope. `bg-surface` and `bg-danger-tint` start to render only inside the scope. |
+| anqer-slides | preset through `@anqer/ui`; `globals.css` uses `theme(colors.brand)` and the like | `theme()` still resolves (to `rgb(var(...) / 1)`). No dark theme on main yet. |
+| website | imports `tokens.css` and uses the preset | No change needed; both carry the same blocks. Turn on `data-anqer-surface="website"` with the scope. |
+
+## Tokens (0.5.0 names, the default set)
 
 Every colour is a Tailwind colour (`bg-<name>`, `text-<name>`, `border-<name>`,
 …) and a custom property `--anqer-color-<name>`. A nested `DEFAULT` drops its
@@ -179,7 +382,8 @@ In code, read the values from `tokens.json`:
 
 ### RGB triplets (CSS only)
 
-For alpha: `rgb(var(--anqer-color-brand-rgb) / 0.08)`.
+For alpha: `rgb(var(--anqer-color-brand-rgb) / 0.08)`. Since 1.0.0 every
+opaque colour has its `-rgb` triplet; the two below were the only ones before.
 
 | Property | Value |
 | --- | --- |
@@ -251,9 +455,18 @@ carry `@keyframes`, so they are not in `tokens.css`.
 
 ## Testing
 
-There are no tests. The only check is the CI job `dist-is-current`: it rebuilds
-`dist/` from `tokens.mjs` and fails when the committed `dist/` differs. No test
-job time was recorded for it in the week of 3 to 10 December 2026.
+`npm run check` and the CI job `dist-is-current` run two steps:
+
+1. Rebuild `dist/` from `tokens.mjs` and fail when the committed `dist/`
+   differs.
+2. `node scripts/check.mjs` reads the generated files as consumers do and fails
+   when a 0.5.0 value changed (against `test/baseline-0.5.0.*`, in `tokens.css`,
+   `tokens.json` and the preset's fallbacks), when `tokens.css`, `tokens.json`,
+   `hex` and the preset's plugin disagree on any value, or when the preset
+   names a custom property that is defined nowhere.
+
+The baseline files are the 0.5.0 `dist/` output. They never change: a 1.x
+release that changes a default value is a breaking change.
 
 Which tests run where (AQM-4074):
 
@@ -285,6 +498,10 @@ Which tests run where (AQM-4074):
 
 A value change is visible on every consumer that moves to the new tag, so read
 the release notes before bumping.
+
+1.0.0 is major because the preset's colour values changed form (hex to
+`rgb(var(...))`), which breaks code that reads them as hex. What renders does
+not change.
 
 ## Licence
 

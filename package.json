@@ -1,6 +1,6 @@
 {
   "name": "@anqer/tokens",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "anqer design tokens: colours, fonts and sizes as CSS custom properties, a Tailwind CSS 3.4 preset and JSON.",
   "license": "UNLICENSED",
   "type": "module",
@@ -12,6 +12,11 @@
       "default": "./dist/tailwind.cjs"
     },
     "./tokens.json": "./dist/tokens.json",
+    "./hex": {
+      "import": "./dist/hex.mjs",
+      "require": "./dist/hex.cjs",
+      "default": "./dist/hex.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -23,6 +28,6 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && git diff --exit-code -- dist && test -z \"$(git status --porcelain -- dist)\""
+    "check": "node scripts/build.mjs && git diff --exit-code -- dist && test -z \"$(git status --porcelain -- dist)\" && node scripts/check.mjs"
   }
 }
