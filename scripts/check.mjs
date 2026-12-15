@@ -1,0 +1,175 @@
+// Checks the generated dist/ as consumers read it. Zero dependencies.
+//
+//   node scripts/check.mjs
+//
+// 1. No visible change by bumping: every 0.5.0 value (test/baseline-0.5.0.*)
+//    is still there, with the same value, in tokens.css (:root), tokens.json
+//    and the Tailwind preset (as the var() fallback).
+// 2. One value everywhere: each scope of tokens.css equals its JSON copy, and
+//    every custom property the preset names exists on :root with the value
+//    the preset falls back to.
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deepStrictEqual } from 'node:assert';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const require = createRequire(import.meta.url);
+
+const failures = [];
+const fail = (msg) => failures.push(msg);
+
+// ── parse tokens.css into { selector: { name: value } } ──────────────────────
+function parseCss(text) {
+  const out = {};
+  const body = text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const re = /([^{}]+)\{([^}]*)\}/g;
+  let m;
+  while ((m = re.exec(body))) {
+    const selector = m[1].trim();
+    const decls = {};
+    for (const line of m[2].split('\n')) {
+      const d = /^\s*--anqer-([a-z0-9-]+):\s*(.*);\s*$/.exec(line);
+      if (d) decls[d[1]] = d[2];
+    }
+    out[selector] = decls;
+  }
+  return out;
+}
+
+const css = parseCss(read('dist/tokens.css'));
+const json = JSON.parse(read('dist/tokens.json'));
+const preset = require(join(root, 'dist/tailwind.cjs'));
+const baseCss = parseCss(read('test/baseline-0.5.0.css'))[':root'];
+const baseJson = JSON.parse(read('test/baseline-0.5.0.json'));
+const basePreset = require(join(root, 'test/baseline-0.5.0.tailwind.cjs'));
+const rootCss = css[':root'];
+
+// ── 1. the 0.5.0 values are unchanged ────────────────────────────────────────
+
+for (const [name, value] of Object.entries(baseCss)) {
+  if (rootCss[name] !== value) fail(`tokens.css :root --anqer-${name}: ${rootCss[name]} ≠ 0.5.0 ${value}`);
+}
+for (const [name, value] of Object.entries(baseJson.flat)) {
+  if (json.flat[name] !== value) fail(`tokens.json flat.${name}: ${json.flat[name]} ≠ 0.5.0 ${value}`);
+}
+try {
+  deepStrictEqual(json.nested, baseJson.nested);
+} catch {
+  fail('tokens.json nested differs from 0.5.0');
+}
+
+function hexToTriplet(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+/** The custom property a preset value reads, and its fallback. */
+function presetVar(value) {
+  const m = /var\(--anqer-([a-z0-9-]+), (.+?)\)(?: \/ <alpha-value>\)| calc\(|$)/.exec(value);
+  return m ? { name: m[1], fallback: m[2] } : null;
+}
+
+const basePresetExt = basePreset.theme.extend;
+const presetExt = preset.theme.extend;
+
+function walkColours(base, now, path) {
+  for (const [k, v] of Object.entries(base)) {
+    const p = [...path, k];
+    if (typeof v === 'string') {
+      const got = now?.[k];
+      if (typeof got !== 'string') {
+        fail(`preset colors.${p.join('.')} is no longer a string`);
+        continue;
+      }
+      const ref = presetVar(got);
+      const want = /-rgb$/.test(ref?.name ?? '') ? hexToTriplet(v) : v;
+      if (!ref || ref.fallback !== want) fail(`preset colors.${p.join('.')}: fallback ${ref?.fallback} ≠ 0.5.0 ${v}`);
+    } else {
+      walkColours(v, now?.[k], p);
+    }
+  }
+}
+walkColours(basePresetExt.colors, presetExt.colors, []);
+
+for (const [name, stack] of Object.entries(basePresetExt.fontFamily)) {
+  const got = presetExt.fontFamily[name];
+  const asCss = stack.map((f) => (/\s/.test(f) ? `"${f}"` : f)).join(', ');
+  const ref = got.length === 1 ? presetVar(got[0]) : null;
+  const same = ref ? ref.fallback === asCss : JSON.stringify(got) === JSON.stringify(stack);
+  if (!same) fail(`preset fontFamily.${name} no longer falls back to the 0.5.0 stack`);
+}
+for (const [name, value] of Object.entries(basePresetExt.borderRadius)) {
+  const ref = presetVar(presetExt.borderRadius[name]);
+  if (!ref || ref.fallback !== value) fail(`preset borderRadius.${name}: fallback ≠ 0.5.0 ${value}`);
+}
+for (const key of ['fontSize', 'keyframes', 'animation', 'spacing', 'zIndex']) {
+  for (const [name, value] of Object.entries(basePresetExt[key])) {
+    try {
+      deepStrictEqual(presetExt[key][name], value);
+    } catch {
+      fail(`preset ${key}.${name} differs from 0.5.0`);
+    }
+  }
+}
+
+// ── 2. every output carries the same value ───────────────────────────────────
+
+try {
+  deepStrictEqual(rootCss, json.flat);
+} catch {
+  fail('tokens.css :root and tokens.json flat differ');
+}
+for (const [scope, selector] of Object.entries(json.ds.selectors)) {
+  if (scope === 'default') continue;
+  try {
+    deepStrictEqual(css[selector], json.ds.scopes[scope]);
+  } catch {
+    fail(`tokens.css ${selector} and tokens.json ds.scopes.${scope} differ`);
+  }
+}
+// The preset's var() names exist on :root, and its fallbacks are :root's values.
+function walkPreset(node, path) {
+  if (typeof node === 'string') {
+    for (const m of node.matchAll(/var\(--anqer-([a-z0-9-]+), /g)) {
+      const ref = presetVar(node.slice(m.index));
+      if (!(m[1] in rootCss)) fail(`preset ${path}: --anqer-${m[1]} is not defined in tokens.css`);
+      else if (ref && ref.fallback !== rootCss[m[1]]) {
+        fail(`preset ${path}: fallback ${ref.fallback} ≠ tokens.css ${rootCss[m[1]]}`);
+      }
+    }
+    return;
+  }
+  if (Array.isArray(node)) return node.forEach((n, i) => walkPreset(n, `${path}[${i}]`));
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) walkPreset(v, path ? `${path}.${k}` : k);
+  }
+}
+walkPreset(presetExt, '');
+// Every name the design-system scopes set is also defined on :root, so a var()
+// never resolves to nothing outside the scope.
+for (const [selector, decls] of Object.entries(css)) {
+  for (const name of Object.keys(decls)) {
+    if (!(name in rootCss)) fail(`${selector} sets --anqer-${name}, which :root does not define`);
+  }
+}
+// ESM and CommonJS presets are the same object.
+const esm = (await import(join(root, 'dist/tailwind.mjs'))).default;
+try {
+  deepStrictEqual(esm, preset);
+} catch {
+  fail('dist/tailwind.mjs and dist/tailwind.cjs differ');
+}
+
+if (failures.length) {
+  console.error(failures.map((f) => `✗ ${f}`).join('\n'));
+  console.error(`\n${failures.length} check(s) failed.`);
+  process.exit(1);
+}
+console.log(
+  `checks passed: 0.5.0 values unchanged (${Object.keys(baseCss).length} :root, preset colours, fonts, radius), ` +
+    `${Object.keys(css).length} CSS scopes equal tokens.json, preset var() names and fallbacks match :root`,
+);
