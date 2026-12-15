@@ -1,4 +1,4 @@
-// @anqer/tokens 1.0.1 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
+// @anqer/tokens 1.1.0 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
 // Colour values per scope: import hex from '@anqer/tokens/hex'; hex.default.brand
 
 export default {
@@ -137,9 +137,15 @@ export default {
       "DEFAULT": "#c60a36",
       "ink": "#a8082d",
       "tint": "#fdf0f3",
-      "hover": "#ab082e"
+      "hover": "#ab082e",
+      "fill": "#c60a36"
     },
     "fit": {
+      "1": "#e11d3c",
+      "2": "#854d0e",
+      "3": "#8a939f",
+      "4": "#22c55e",
+      "5": "#15803d",
       "yes": {
         "DEFAULT": "#10b981",
         "ink": "#065f46",
@@ -263,6 +269,29 @@ export default {
       "ink": "#4c1d95"
     },
     "ai-ink": "#a3134b",
+    "ai-grad-end": "#9b1458",
+    "icon-teal": "#1192a5",
+    "deco": "#0b2545",
+    "nudge-navy": "#0b2545",
+    "dept-navy": "#46648c",
+    "link-teal": "#0e7f90",
+    "link-line": "#b5e4ec",
+    "notify": {
+      "tint": "#fef3c7",
+      "ink": "#d97706"
+    },
+    "tertiary": {
+      "fill": "#eef2f6",
+      "hover": "#e2e8ef",
+      "press": "#d5dde6",
+      "ink": "#0b2545"
+    },
+    "petrol": {
+      "fill": "#e0f5f8",
+      "hover": "#cdeef3",
+      "press": "#b5e4ec",
+      "ink": "#0b6f7d"
+    },
     "sea": {
       "0": "#07111b",
       "1": "#082034",
@@ -280,6 +309,7 @@ export default {
     "primary": {
       "DEFAULT": "#1192a5",
       "hover": "#0f8597",
+      "press": "#0b6f7d",
       "ink": "#0b6f7d",
       "tint": "#e0f5f8"
     },
@@ -289,6 +319,7 @@ export default {
     "primary": {
       "DEFAULT": "#e11d3c",
       "hover": "#cf1a42",
+      "press": "#b3123a",
       "ink": "#b3123a",
       "tint": "#fde8ed"
     },
@@ -328,9 +359,15 @@ export default {
       "DEFAULT": "#e0335a",
       "ink": "#f59aaf",
       "tint": "rgba(255,92,92,0.15)",
-      "hover": "#e84d71"
+      "hover": "#e84d71",
+      "fill": "#9e1436"
     },
     "fit": {
+      "1": "#e11d3c",
+      "2": "#854d0e",
+      "3": "#8a939f",
+      "4": "#22c55e",
+      "5": "#15803d",
       "yes": {
         "DEFAULT": "#22c58b",
         "ink": "#5ee0a8",
@@ -454,6 +491,29 @@ export default {
       "ink": "#c0a8fa"
     },
     "ai-ink": "#ff7aa8",
+    "ai-grad-end": "#9b1458",
+    "icon-teal": "#3fc1d3",
+    "deco": "#a9bcd6",
+    "nudge-navy": "#6f93c9",
+    "dept-navy": "#3d5a82",
+    "link-teal": "#3fc1d3",
+    "link-line": "#1d4b55",
+    "notify": {
+      "tint": "rgba(245,165,36,0.15)",
+      "ink": "#f5b83d"
+    },
+    "tertiary": {
+      "fill": "#222d3c",
+      "hover": "#2a3647",
+      "press": "#323f52",
+      "ink": "#e6edf6"
+    },
+    "petrol": {
+      "fill": "#123a42",
+      "hover": "#164550",
+      "press": "#1a505c",
+      "ink": "#6fd8e6"
+    },
     "sea": {
       "0": "#07111b",
       "1": "#082034",
@@ -471,6 +531,7 @@ export default {
     "primary": {
       "DEFAULT": "#128a9c",
       "hover": "#1597aa",
+      "press": "#0f7686",
       "ink": "#5fd0e0",
       "tint": "rgba(34,184,205,0.14)"
     },
@@ -480,6 +541,7 @@ export default {
     "primary": {
       "DEFAULT": "#ef3a54",
       "hover": "#f2546a",
+      "press": "#c41a43",
       "ink": "#ff6b8b",
       "tint": "rgba(239,58,84,0.15)"
     },

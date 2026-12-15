@@ -197,10 +197,13 @@ function flattenTree(tree, prefix = '') {
   }
   return out;
 }
+// The 1.1.0 semantic colours (`--anqer-color-text`, …) are custom properties
+// only: not preset colours, so not in `hex`.
+const semantic = new Set(Object.keys(json.ds.nested.semanticColor).map((n) => `color-${n}`));
 const colourOnly = (decls) =>
   Object.fromEntries(
     Object.entries(decls ?? {})
-      .filter(([k]) => k.startsWith('color-') && !k.endsWith('-rgb'))
+      .filter(([k]) => k.startsWith('color-') && !k.endsWith('-rgb') && !semantic.has(k))
       .map(([k, v]) => [k.slice(6), v]),
   );
 for (const [scope, selector] of Object.entries(json.ds.selectors)) {
@@ -227,13 +230,30 @@ for (const name of TAILWIND_PALETTES) {
   }
 }
 
+// Every theme section: no preset key replaces or changes a Tailwind core key
+// (AQM-4127), apart from the listed, deliberate font overrides. A palette
+// name as an object merges (checked above) and is not an override.
+const { TAILWIND_CORE, CORE_OVERRIDES } = await import(join(root, 'scripts/tailwind-palettes.mjs'));
+for (const [label, ext] of [['cjs', presetExt], ['esm', esm.theme.extend]]) {
+  for (const [section, keys] of Object.entries(ext)) {
+    const core = TAILWIND_CORE[section];
+    if (!core) {
+      fail(`preset (${label}) extends ${section}, which TAILWIND_CORE does not list: add its core keys first`);
+      continue;
+    }
+    for (const key of Object.keys(keys)) {
+      if (!core.includes(key) || `${section}.${key}` in CORE_OVERRIDES) continue;
+      if (section === 'colors' && TAILWIND_PALETTES.includes(key) && typeof keys[key] === 'object') continue;
+      fail(`preset (${label}) ${section}.${key} replaces Tailwind's own ${section}.${key}`);
+    }
+  }
+}
+
 // ── 4. every custom property of Nick's artifact has a token ──────────────────
 // test/artifact-anqer.css is a verbatim copy of the artifact's :root and
 // [data-theme=dark] blocks. Each `--x` there must exist inside html.anqer-ds
 // (light) or its dark scope, under the name the README's mapping table gives,
 // with the same value once every var() on both sides is resolved.
-// TODO(AQM-4127): switched on in the commit that adds the 1.1.0 tokens.
-const ARTIFACT_CHECK = process.env.ANQER_ARTIFACT_CHECK === '1';
 
 // Nick's name → ours, where the rule (`--x` → `--anqer-color-x` for a colour,
 // `--anqer-x` otherwise) does not apply.
@@ -294,7 +314,8 @@ const normalise = (v) =>
     .replace(/\s+/g, '')
     .replace(/(^|[^0-9.])0\.(\d)/g, '$1.$2');
 
-if (ARTIFACT_CHECK) {
+let artifactCount = 0;
+{
   const artifact = read('test/artifact-anqer.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const nickLight = {};
   const nickDarkOnly = {};
@@ -318,6 +339,7 @@ if (ARTIFACT_CHECK) {
       if (want !== got) fail(`artifact ${label} --${n}: --anqer-${ourName} is ${got}, the artifact has ${want}`);
     }
   };
+  artifactCount = Object.keys(nickLight).length + Object.keys(nickDarkOnly).length;
   compare('light', nickLight, oursLight, Object.keys(nickLight));
   compare('dark', nickDark, oursDark, Object.keys(nickDarkOnly));
 }
@@ -329,5 +351,6 @@ if (failures.length) {
 }
 console.log(
   `checks passed: 0.5.0 values unchanged (${Object.keys(baseCss).length} :root, preset colours, fonts, radius), ` +
-    `${Object.keys(css).length} CSS scopes equal tokens.json, preset var() names and fallbacks match :root`,
+    `${Object.keys(css).length} CSS scopes equal tokens.json, preset var() names and fallbacks match :root, ` +
+    `no preset key replaces a Tailwind core key, ${artifactCount} artifact properties have a token with the artifact's value`,
 );
