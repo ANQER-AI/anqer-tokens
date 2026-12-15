@@ -197,10 +197,13 @@ function flattenTree(tree, prefix = '') {
   }
   return out;
 }
+// The 1.1.0 semantic colours (`--anqer-color-text`, …) are custom properties
+// only: not preset colours, so not in `hex`.
+const semantic = new Set(Object.keys(json.ds.nested.semanticColor).map((n) => `color-${n}`));
 const colourOnly = (decls) =>
   Object.fromEntries(
     Object.entries(decls ?? {})
-      .filter(([k]) => k.startsWith('color-') && !k.endsWith('-rgb'))
+      .filter(([k]) => k.startsWith('color-') && !k.endsWith('-rgb') && !semantic.has(k))
       .map(([k, v]) => [k.slice(6), v]),
   );
 for (const [scope, selector] of Object.entries(json.ds.selectors)) {
@@ -227,6 +230,119 @@ for (const name of TAILWIND_PALETTES) {
   }
 }
 
+// Every theme section: no preset key replaces or changes a Tailwind core key
+// (AQM-4127), apart from the listed, deliberate font overrides. A palette
+// name as an object merges (checked above) and is not an override.
+const { TAILWIND_CORE, CORE_OVERRIDES } = await import(join(root, 'scripts/tailwind-palettes.mjs'));
+for (const [label, ext] of [['cjs', presetExt], ['esm', esm.theme.extend]]) {
+  for (const [section, keys] of Object.entries(ext)) {
+    const core = TAILWIND_CORE[section];
+    if (!core) {
+      fail(`preset (${label}) extends ${section}, which TAILWIND_CORE does not list: add its core keys first`);
+      continue;
+    }
+    for (const key of Object.keys(keys)) {
+      if (!core.includes(key) || `${section}.${key}` in CORE_OVERRIDES) continue;
+      if (section === 'colors' && TAILWIND_PALETTES.includes(key) && typeof keys[key] === 'object') continue;
+      fail(`preset (${label}) ${section}.${key} replaces Tailwind's own ${section}.${key}`);
+    }
+  }
+}
+
+// ── 4. every custom property of Nick's artifact has a token ──────────────────
+// test/artifact-anqer.css is a verbatim copy of the artifact's :root and
+// [data-theme=dark] blocks. Each `--x` there must exist inside html.anqer-ds
+// (light) or its dark scope, under the name the README's mapping table gives,
+// with the same value once every var() on both sides is resolved.
+
+// Nick's name → ours, where the rule (`--x` → `--anqer-color-x` for a colour,
+// `--anqer-x` otherwise) does not apply.
+const RENAMED = {
+  'primary-hover': 'color-primary-fill-hover',
+  'primary-press': 'color-primary-fill-press',
+};
+
+/** Splits `a, var(--b, c), d` at its top-level commas. */
+function topLevelSplit(s, sep = ',') {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') depth--;
+    else if (s[i] === sep && depth === 0) {
+      parts.push(s.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(s.slice(start));
+  return parts;
+}
+
+/** Replaces every var(--<prefix>name[, fallback]) with its value in `scope`. */
+function resolveVars(value, scope, prefix, seen = new Set()) {
+  let out = '';
+  let i = 0;
+  while (i < value.length) {
+    const at = value.indexOf('var(', i);
+    if (at < 0) {
+      out += value.slice(i);
+      break;
+    }
+    out += value.slice(i, at);
+    let depth = 0;
+    let end = at + 3;
+    for (; end < value.length; end++) {
+      if (value[end] === '(') depth++;
+      else if (value[end] === ')' && --depth === 0) break;
+    }
+    const [ref, ...fb] = topLevelSplit(value.slice(at + 4, end));
+    const name = ref.trim().replace(/^--/, '').replace(prefix, '');
+    if (seen.has(name)) throw new Error(`var() cycle at --${name}`);
+    if (scope[name] !== undefined) out += resolveVars(scope[name], scope, prefix, new Set([...seen, name]));
+    else if (fb.length) out += resolveVars(fb.join(',').trim(), scope, prefix, seen);
+    else out += `<undefined --${name}>`;
+    i = end + 1;
+  }
+  return out;
+}
+
+const normalise = (v) =>
+  v
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/(^|[^0-9.])0\.(\d)/g, '$1.$2');
+
+let artifactCount = 0;
+{
+  const artifact = read('test/artifact-anqer.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const nickLight = {};
+  const nickDarkOnly = {};
+  for (const m of artifact.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const dark = m[1].includes('data-theme=dark');
+    for (const d of m[2].matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)) (dark ? nickDarkOnly : nickLight)[d[1]] = d[2].trim();
+  }
+  const nickDark = { ...nickLight, ...nickDarkOnly };
+  const oursLight = dsCss;
+  const oursDark = { ...dsCss, ...css['html.anqer-ds[data-theme="dark"]'] };
+  const oursName = (n) => RENAMED[n] ?? (`color-${n}` in oursLight ? `color-${n}` : n);
+  const compare = (label, nick, ours, names) => {
+    for (const n of names) {
+      const ourName = oursName(n);
+      if (!(ourName in ours)) {
+        fail(`artifact ${label} --${n} has no token (expected --anqer-${ourName})`);
+        continue;
+      }
+      const want = normalise(resolveVars(nick[n], nick, ''));
+      const got = normalise(resolveVars(ours[ourName], ours, 'anqer-'));
+      if (want !== got) fail(`artifact ${label} --${n}: --anqer-${ourName} is ${got}, the artifact has ${want}`);
+    }
+  };
+  artifactCount = Object.keys(nickLight).length + Object.keys(nickDarkOnly).length;
+  compare('light', nickLight, oursLight, Object.keys(nickLight));
+  compare('dark', nickDark, oursDark, Object.keys(nickDarkOnly));
+}
+
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'));
   console.error(`\n${failures.length} check(s) failed.`);
@@ -234,5 +350,6 @@ if (failures.length) {
 }
 console.log(
   `checks passed: 0.5.0 values unchanged (${Object.keys(baseCss).length} :root, preset colours, fonts, radius), ` +
-    `${Object.keys(css).length} CSS scopes equal tokens.json, preset var() names and fallbacks match :root`,
+    `${Object.keys(css).length} CSS scopes equal tokens.json, preset var() names and fallbacks match :root, ` +
+    `no preset key replaces a Tailwind core key, ${artifactCount} artifact properties have a token with the artifact's value`,
 );

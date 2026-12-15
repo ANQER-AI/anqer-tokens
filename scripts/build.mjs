@@ -101,7 +101,14 @@ for (const [name, target] of Object.entries(ds.alias)) {
   if (target !== null && !(target in dsLight)) throw new Error(`dsAlias: ${name} → unknown ds colour ${target}`);
 }
 
-const primaryNames = { DEFAULT: 'primary', hover: 'primary-hover', ink: 'primary-ink', tint: 'primary-tint', on: 'on-primary' };
+const primaryNames = {
+  DEFAULT: 'primary',
+  hover: 'primary-hover',
+  press: 'primary-press',
+  ink: 'primary-ink',
+  tint: 'primary-tint',
+  on: 'on-primary',
+};
 const primaryFlat = (set) => Object.fromEntries(Object.entries(set).map(([k, v]) => [primaryNames[k], v]));
 
 // The colours of each scope, flat by name.
@@ -155,6 +162,21 @@ for (const [name, t] of Object.entries(ds.typeScale)) {
 }
 const prefixed = (prefix, obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [`${prefix}-${k}`, v]));
 
+// 1.1.0 semantic colours: custom properties only, no channels, not in `hex`.
+for (const name of Object.keys(ds.semanticColor)) {
+  if (name in colourScopes.ds) throw new Error(`semantic colour ${name} is already a colour`);
+}
+for (const name of Object.keys(ds.semanticColorDark)) {
+  if (!(name in ds.semanticColor)) throw new Error(`dark semantic colour ${name} has no light value`);
+}
+for (const name of Object.keys(ds.layerDark)) {
+  if (!(name in ds.layer)) throw new Error(`dark ${name} has no light value`);
+}
+const isRef = (v) => /^var\(--anqer-[a-z0-9-]+\)$/.test(v);
+for (const [name, value] of Object.entries({ ...ds.semanticColor, ...ds.semanticColorDark })) {
+  if (!isColour(value) && !isRef(value)) throw new Error(`semantic colour ${name} is not hex, rgba() or a var(): ${value}`);
+}
+
 const cssScopes = {
   // 0.5.0's `flat` first, in its order and with its values.
   default: {
@@ -174,11 +196,29 @@ const cssScopes = {
     ...prefixed('shadow', ds.shadow.light),
     ...prefixed('blur', ds.blur),
     ...prefixed('duration', ds.duration),
+    ...prefixed('color', ds.semanticColor),
+    ...ds.layer,
   },
   website: colourDecls(colourScopes.website),
-  dsDark: { ...colourDecls(colourScopes.dsDark), ...prefixed('shadow', ds.shadow.dark) },
+  dsDark: {
+    ...colourDecls(colourScopes.dsDark),
+    ...prefixed('shadow', ds.shadow.dark),
+    ...prefixed('color', ds.semanticColorDark),
+    ...ds.layerDark,
+  },
   websiteDark: colourDecls(colourScopes.websiteDark),
 };
+
+// Every var(--anqer-x) a scope writes names a property html.anqer-ds defines,
+// and no name is set twice with different meanings.
+for (const [scope, decls] of Object.entries(cssScopes)) {
+  if (scope === 'default') continue;
+  for (const [name, value] of Object.entries(decls)) {
+    for (const m of String(value).matchAll(/var\(--anqer-([a-z0-9-]+)\)/g)) {
+      if (!(m[1] in cssScopes.ds)) throw new Error(`${scope} --anqer-${name}: --anqer-${m[1]} is not defined`);
+    }
+  }
+}
 
 const SELECTORS = {
   default: ':root',
@@ -243,7 +283,7 @@ function deepMerge(a, b) {
 }
 
 const colourTree = deepMerge(deepMerge(tokens.color, ds.color), {
-  primary: { DEFAULT: '-', hover: '-', ink: '-', tint: '-' },
+  primary: { DEFAULT: '-', hover: '-', press: '-', ink: '-', tint: '-' },
   'on-primary': '-',
 });
 
@@ -283,9 +323,17 @@ const preset = {
       boxShadow: Object.fromEntries(
         Object.keys(ds.shadow.light)
           .filter((k) => !['xs', 'sm'].includes(k))
-          .map((k) => [k, `var(--anqer-shadow-${k})`]),
+          .map((k) => [k, `var(--anqer-shadow-${k})`])
+          .concat([
+            ['focus-ring', 'var(--anqer-focus-ring)'],
+            ['focus-ring-danger', 'var(--anqer-focus-ring-danger)'],
+          ]),
       ),
       backdropBlur: { ...ds.blur },
+      backgroundImage: {
+        'ai-grad': 'var(--anqer-ai-grad)',
+        'ai-grad-tint': 'var(--anqer-ai-grad-tint)',
+      },
       transitionDuration: { ...ds.duration },
       keyframes: tokens.keyframes,
       animation: tokens.animation,

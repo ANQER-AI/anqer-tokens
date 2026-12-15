@@ -280,6 +280,7 @@ const DS_BRAND = '#e11d3c';
 const DS_NEUTRAL = '#0b2545';
 const DS_WHITE = '#ffffff';
 const DS_PAPER = '#f8fafc';
+const AI_GRAD_END = '#9b1458';
 
 export const dsColor = {
   // Brand red and its family. On the website it is the action colour; in the
@@ -337,13 +338,31 @@ export const dsColor = {
   },
   // Functional colours: DEFAULT the signal, `tint` its background, `ink` the
   // readable text on the tint.
-  danger: { DEFAULT: '#c60a36', tint: '#fdf0f3', ink: '#a8082d', hover: '#ab082e' },
+  // `fill` (1.1.0) is the solid danger button: the signal in light, deeper in dark.
+  danger: { DEFAULT: '#c60a36', tint: '#fdf0f3', ink: '#a8082d', hover: '#ab082e', fill: '#c60a36' },
   success: { DEFAULT: '#10b981', tint: '#ecfdf5', ink: '#065f46' },
   warning: { DEFAULT: '#f59e0b', tint: '#fffbeb', ink: '#92400e' },
   orange: { DEFAULT: '#ea580c', tint: '#fff7ed', ink: '#9a3412' },
   blue: { DEFAULT: '#1d63ed', tint: '#eff6ff', ink: '#1e40af' },
   purple: { DEFAULT: '#6d28d9', tint: '#f5f3ff', ink: '#4c1d95' },
   'ai-ink': '#a3134b',
+  // 1.1.0: the end stop of the AI gradient (`--ai-grad`, brand → cherry → this).
+  'ai-grad-end': AI_GRAD_END,
+  // 1.1.0: the ranking score's five fixed bands, 5 the best match. Never
+  // themed, never brand-tinted: the same values in dark.
+  fit: { 5: '#15803d', 4: '#22c55e', 3: '#8a939f', 2: '#854d0e', 1: DS_BRAND },
+  // 1.1.0: the artifact's dark theme names these; light values are the
+  // fallbacks its components write (`var(--link-teal, #0e7f90)`).
+  'icon-teal': '#1192a5',
+  deco: DS_NEUTRAL,
+  'nudge-navy': DS_NEUTRAL,
+  'dept-navy': '#46648c',
+  'link-teal': '#0e7f90',
+  'link-line': '#b5e4ec',
+  notify: { tint: '#fef3c7', ink: '#d97706' },
+  // Button fills: tertiary (grey) and petrol (the quiet teal of `accent` buttons).
+  tertiary: { fill: '#eef2f6', hover: '#e2e8ef', press: '#d5dde6', ink: DS_NEUTRAL },
+  petrol: { fill: '#e0f5f8', hover: '#cdeef3', press: '#b5e4ec', ink: '#0b6f7d' },
   // The night-sea background (`.anq-sea`), darkest first.
   sea: { 0: '#07111b', 1: '#082034', 2: '#074b6b', 3: '#06172c' },
   // Glass and veils: translucent, so not hex.
@@ -384,13 +403,22 @@ export const dsColorDark = {
     700: '#c9d1dc',
     900: '#e6edf6',
   },
-  danger: { DEFAULT: '#e0335a', tint: 'rgba(255,92,92,0.15)', ink: '#f59aaf', hover: '#e84d71' },
+  danger: { DEFAULT: '#e0335a', tint: 'rgba(255,92,92,0.15)', ink: '#f59aaf', hover: '#e84d71', fill: '#9e1436' },
   success: { DEFAULT: '#22c58b', tint: 'rgba(34,197,139,0.15)', ink: '#5ee0a8' },
   warning: { DEFAULT: '#f5a524', tint: 'rgba(245,165,36,0.15)', ink: '#f7c86b' },
   orange: { DEFAULT: '#f26b1d', tint: 'rgba(242,107,29,0.15)', ink: '#fb9e66' },
   blue: { DEFAULT: '#3b7bf5', tint: 'rgba(59,123,245,0.16)', ink: '#8fb3ff' },
   purple: { DEFAULT: '#8b5cf6', tint: 'rgba(139,92,246,0.16)', ink: '#c0a8fa' },
   'ai-ink': '#ff7aa8',
+  'icon-teal': '#3fc1d3',
+  deco: '#a9bcd6',
+  'nudge-navy': '#6f93c9',
+  'dept-navy': '#3d5a82',
+  'link-teal': '#3fc1d3',
+  'link-line': '#1d4b55',
+  notify: { tint: 'rgba(245,165,36,0.15)', ink: '#f5b83d' },
+  tertiary: { fill: '#222d3c', hover: '#2a3647', press: '#323f52', ink: '#e6edf6' },
+  petrol: { fill: '#123a42', hover: '#164550', press: '#1a505c', ink: '#6fd8e6' },
   glass: { frosted: 'rgba(19,27,39,0.6)', edge: 'rgba(255,255,255,0.08)' },
   veil: { paper: 'rgba(10,17,26,0.85)' },
 };
@@ -408,17 +436,20 @@ export const dsColorDark = {
 export const dsPrimary = {
   default: { DEFAULT: BRAND, hover: BRAND_HOVER, ink: BRAND, tint: 'rgba(228,30,6,0.08)', on: '#ffffff' },
   platform: {
-    light: { DEFAULT: '#1192a5', hover: '#0f8597', ink: '#0b6f7d', tint: '#e0f5f8', on: DS_WHITE },
-    // Dark fills from the artifact's `--primary-fill` / `--primary-hover`.
-    dark: { DEFAULT: '#128a9c', hover: '#1597aa', ink: '#5fd0e0', tint: 'rgba(34,184,205,0.14)', on: DS_WHITE },
+    light: { DEFAULT: '#1192a5', hover: '#0f8597', press: '#0b6f7d', ink: '#0b6f7d', tint: '#e0f5f8', on: DS_WHITE },
+    // Dark fills from the artifact's `--primary-fill` / `--primary-hover` /
+    // `--primary-press`.
+    dark: { DEFAULT: '#128a9c', hover: '#1597aa', press: '#0f7686', ink: '#5fd0e0', tint: 'rgba(34,184,205,0.14)', on: DS_WHITE },
   },
   website: {
     // `tint` is the pressed-chip / selected-row pink the artifact's components
     // use (#fde8ed); the artifact has no token name for it.
-    light: { DEFAULT: DS_BRAND, hover: '#cf1a42', ink: '#b3123a', tint: '#fde8ed', on: DS_WHITE },
+    // `press` (1.1.0) is NOT in the artifact: brand-dark, as the platform's
+    // press equals its ink in light. Open question in README § "1.1.0".
+    light: { DEFAULT: DS_BRAND, hover: '#cf1a42', press: '#b3123a', ink: '#b3123a', tint: '#fde8ed', on: DS_WHITE },
     // `tint` in dark is NOT in the artifact: derived as brand-dark-red at 15 %
     // like the other dark tints. Open question in README § "Dark".
-    dark: { DEFAULT: '#ef3a54', hover: '#f2546a', ink: '#ff6b8b', tint: 'rgba(239,58,84,0.15)', on: DS_WHITE },
+    dark: { DEFAULT: '#ef3a54', hover: '#f2546a', press: '#c41a43', ink: '#ff6b8b', tint: 'rgba(239,58,84,0.15)', on: DS_WHITE },
   },
 };
 
@@ -533,11 +564,12 @@ export const dsTypeScale = {
 // ── Design system: space, shape, depth, motion ───────────────────────────────
 
 export const dsSpace = {
-  1: '4px', 2: '8px', 3: '12px', 4: '16px', 6: '24px', 8: '32px', 12: '48px', 24: '96px',
+  '0-5': '2px', 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '24px', 8: '32px',
+  10: '40px', 12: '48px', 16: '64px', 20: '80px', 24: '96px',
 };
 
 export const dsRadius = {
-  sm: '10px', md: '14px', lg: '20px', xl: '24px', pill: '999px',
+  '2xs': '4px', xs: '6px', sm: '10px', md: '14px', lg: '20px', xl: '24px', pill: '999px',
 };
 
 // The 0.5.0 `radius-button` (8px) takes the design system's button radius
@@ -576,7 +608,198 @@ export const dsShadow = {
 
 export const dsBlur = { clear: '10px', frosted: '16px', panel: '18px' };
 
-export const dsDuration = { ui: '200ms', enter: '600ms', scroll: '500ms', ambient: '14s' };
+export const dsDuration = {
+  fast: '120ms', ui: '200ms', slow: '400ms', enter: '600ms', scroll: '500ms', ambient: '14s',
+};
+
+// ══ 1.1.0: the semantic and component layer (AQM-4127) ═══════════════════════
+//
+// The rest of the artifact's custom properties. Inside html.anqer-ds only, and
+// as custom properties only (no Tailwind utility) unless README § "1.1.0" says
+// otherwise. Naming: the artifact's `--x` is `--anqer-color-x` when x is a
+// colour, `--anqer-x` otherwise; README § "1.1.0" has the full table.
+//
+// A value that is another token is written as a reference to it (`ref`), so
+// it follows the scope: `--anqer-color-text` is the dark ink in dark.
+
+const ref = (name) => `var(--anqer-${name})`;
+const c = (name) => ref(`color-${name}`);
+
+// Semantic colours: `--anqer-color-<name>`, custom properties only. Names such
+// as `text` or `bg-page` would read `text-text` and `bg-bg-page` as utilities.
+export const dsSemanticColor = {
+  // The "on" colour: selected, checked, progress. Teal.
+  on: c('accent-strong'),
+  'on-tint': c('accent-tint'),
+  'on-ink': c('accent-ink'),
+  // The artifact's CSS `--inset` (a well, a hovered row). It differs from
+  // `surface-inset`, which follows the artifact's "Backgrounds and whites"
+  // table; see README § "Dark".
+  inset: '#eef2f6',
+  text: c('ink'),
+  'text-muted': c('slate'),
+  'text-subtle': c('grey-400'),
+  'text-on-fill': '#ffffff',
+  'text-link': c('accent-ink'),
+  'bg-page': c('paper'),
+  'bg-surface': c('surface'),
+  'bg-inset': c('grey-50'),
+  'bg-hover': c('grey-100'),
+  'bg-raised': c('raised'),
+  'bg-selected': c('accent-tint'),
+  'bg-navy': c('neutral-fill'),
+  'line-strong': c('border-strong'),
+  'line-focus': c('accent-strong'),
+  // The artifact's teal button fill (`--primary-fill|hover|press`, set in its
+  // dark theme; light is the fallback its components write). Teal on EVERY
+  // surface, the website included: it is NOT our `primary` family, which turns
+  // brand red there (R11). Renamed because `primary-hover` and `primary-press`
+  // are already ours; README § "1.1.0".
+  'primary-fill': c('accent-strong'),
+  'primary-fill-hover': c('accent-hover'),
+  'primary-fill-press': c('accent-ink'),
+  // Teal on every surface, as in the artifact; the website's red CTA is `action-cta`.
+  'action-primary': c('primary-fill'),
+  'action-primary-hover': c('primary-fill-hover'),
+  'action-secondary': c('neutral-fill'),
+  'action-secondary-hover': c('ink-hover'),
+  'action-accent-bg': c('petrol-fill'),
+  'action-accent-fg': c('petrol-ink'),
+  'action-tertiary-bg': c('tertiary-fill'),
+  'action-tertiary-fg': c('tertiary-ink'),
+  'action-cta': c('brand'),
+  'action-danger': c('danger-fill'),
+  'state-current': c('accent-strong'),
+  'state-done': c('accent-strong'),
+  'state-deco': c('deco'),
+  'state-error': c('danger'),
+  'state-warning': c('warning'),
+  'state-success': c('success'),
+  'state-info': c('blue'),
+  'state-ai': c('ai-ink'),
+};
+
+export const dsSemanticColorDark = {
+  inset: '#080e17',
+  'primary-fill': '#128a9c',
+  'primary-fill-hover': '#1597aa',
+  'primary-fill-press': '#0f7686',
+};
+
+// Everything else: `--anqer-<name>`, custom properties only.
+export const dsLayer = {
+  // KI is always a gradient: brand red into cherry. Never themed except its tint.
+  'ai-grad': `linear-gradient(120deg, ${DS_BRAND} 0%, #c2185b 55%, ${AI_GRAD_END} 100%)`,
+  'ai-grad-tint': 'linear-gradient(120deg, #fdecef, #f8e6ef)',
+  'stroke-hairline': '1px',
+  'stroke-strong': '1.5px',
+  'stroke-icon': '2px',
+  'stroke-marker': '3px',
+  'icon-xs': '14px',
+  'icon-sm': '16px',
+  'icon-md': '18px',
+  'icon-lg': '20px',
+  'icon-xl': '24px',
+  'avatar-sm': '24px',
+  'avatar-md': '32px',
+  'avatar-lg': '40px',
+  'hit-min': '38px',
+  'weight-regular': '400',
+  'weight-medium': '500',
+  'weight-semibold': '600',
+  'weight-bold': '700',
+  'weight-display': '800',
+  'leading-tight': '1.08',
+  'leading-snug': '1.3',
+  'leading-body': '1.55',
+  'tracking-display': '-0.02em',
+  'tracking-eyebrow': '0.16em',
+  'ease-out': 'cubic-bezier(.2,.7,.2,1)',
+  'ease-pop': 'cubic-bezier(.2,.9,.3,1.1)',
+  'ease-emphasis': 'cubic-bezier(.22,1,.36,1)',
+  'ease-ambient': 'linear',
+  // Layers. `z-modal` equals the 0.5.0 `--anqer-z-modal` (90).
+  'z-base': '0',
+  'z-raised': '2',
+  'z-sticky': '20',
+  'z-dropdown': '60',
+  'z-overlay': '80',
+  'z-modal': '90',
+  'z-toast': '100',
+  'z-tooltip': '110',
+  'opacity-disabled': '0.4',
+  'opacity-muted': '0.7',
+  'opacity-scrim': '0.45',
+  'opacity-veil': '0.92',
+  'focus-ring': '0 0 0 3px rgba(21,170,191,.25)',
+  'focus-ring-danger': '0 0 0 3px rgba(198,10,54,.18)',
+  // Breakpoints, for reading in script: a custom property cannot sit in @media.
+  'bp-sm': '640px',
+  'bp-md': '900px',
+  'bp-lg': '1200px',
+  'bp-xl': '1440px',
+  // Components.
+  'btn-pad-y': '12px',
+  'btn-pad-x': '22px',
+  'btn-pad-y-sm': '8px',
+  'btn-pad-x-sm': '14px',
+  'btn-font': '16px',
+  'btn-font-sm': '14px',
+  'btn-gap': '8px',
+  'btn-radius': ref('radius-md'),
+  'btn-radius-sm': ref('radius-sm'),
+  'btn-group-gap': '10px',
+  'field-height': '40px',
+  'field-height-web': '52px',
+  'field-height-tool': '30px',
+  'field-pad-x': '12px',
+  'field-radius': '8px',
+  'field-label-gap': '6px',
+  'field-gap': '16px',
+  'chip-height': '32px',
+  'chip-pad-x': '12px',
+  'chip-radius': ref('radius-sm'),
+  'tag-height': '24px',
+  'tag-pad-x': '10px',
+  'tag-font': '12px',
+  'card-pad': ref('space-6'),
+  'card-pad-sm': ref('space-4'),
+  'card-radius': ref('radius-lg'),
+  'card-gap': '16px',
+  'modal-width': '480px',
+  'modal-width-lg': '720px',
+  'modal-radius': '16px',
+  'sheet-width': '420px',
+  'menu-min-width': '248px',
+  'menu-pad': '6px',
+  'menu-item-height': '36px',
+  'tooltip-pad': '6px 10px',
+  'tooltip-radius': '8px',
+  'toast-width': '380px',
+  'cell-pad-y': '12px',
+  'cell-pad-x': '16px',
+  'row-height': '48px',
+  'row-height-dense': '36px',
+  'th-font': '11px',
+  'sidebar-width': '272px',
+  'rail-width': '72px',
+  'topbar-height': '64px',
+  'nav-item-height': '36px',
+  'tab-pad': '12px 14px',
+  'icon-button': '40px',
+  'switch-width': '44px',
+  'switch-height': '26px',
+  'check-size': '20px',
+  'check-radius': '6px',
+  'slider-track': '4px',
+  'slider-thumb': '18px',
+  avatar: '34px',
+};
+
+export const dsLayerDark = {
+  'ai-grad-tint': 'linear-gradient(120deg, rgba(239,58,84,0.18), rgba(212,42,110,0.18))',
+  'focus-ring': '0 0 0 3px rgba(34,184,205,.28)',
+};
 
 export const ds = {
   color: dsColor,
@@ -592,6 +815,10 @@ export const ds = {
   shadow: dsShadow,
   blur: dsBlur,
   duration: dsDuration,
+  semanticColor: dsSemanticColor,
+  semanticColorDark: dsSemanticColorDark,
+  layer: dsLayer,
+  layerDark: dsLayerDark,
 };
 
 export default {

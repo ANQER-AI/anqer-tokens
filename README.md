@@ -258,7 +258,8 @@ The artifact gives no dark value for these, so they keep their light value:
 `shadow-btn-brand`, `shadow-btn-accent`. The website `primary-tint` in dark is
 derived (`rgba(239,58,84,0.15)`, the pattern of the other dark tints) and is an
 open question for Nick. The artifact's CSS also has `--inset: #080e17` in dark
-and `#eef2f6` in light; this package follows the table (`#17212f`, `#f8fafc`).
+and `#eef2f6` in light; `surface-inset` follows the table (`#17212f`,
+`#f8fafc`), and 1.1.0 adds the CSS values as `--anqer-color-inset`.
 
 ### Reading a colour value
 
@@ -283,6 +284,95 @@ hex.dsDark.surface.DEFAULT; // '#131b27'
 | anqer-crm | preset through `@anqer/ui`; defines its own `accent-tint` | Its own `accent-tint` overrides the preset's, also inside the scope. `bg-surface` and `bg-danger-tint` start to render only inside the scope. |
 | anqer-slides | preset through `@anqer/ui`; `globals.css` uses `theme(colors.brand)` and the like | `theme()` still resolves (to `rgb(var(...) / 1)`). No dark theme on main yet. |
 | website | imports `tokens.css` and uses the preset | No change needed; both carry the same blocks. Turn on `data-anqer-surface="website"` with the scope. |
+
+## 1.1.0: the semantic and component layer
+
+1.1.0 adds every custom property of the artifact's stylesheet that 1.0.1 lacked:
+the semantic colours (`text`, `bg-*`, `action-*`, `state-*`), the ranking
+score's five bands, the AI gradient, strokes, icon and avatar sizes, weights,
+leading, tracking, easing, layers, opacities, focus rings, breakpoints and the
+component sizes (`btn-*`, `field-*`, `card-*`, …). Like 1.0.0 it lives **inside
+`html.anqer-ds` only**: `:root` is unchanged and bumping changes nothing you can
+see.
+
+`npm run check` proves it against `test/artifact-anqer.css`, a verbatim copy of
+the artifact's `:root` and `[data-theme=dark]` blocks (artifact version
+1797337858-76ad, `css/anqer.css`, sha256 `e52bab837639…`). Every property there
+must have a token under the name below, in light and in dark, with the same
+value once every `var()` on both sides is resolved.
+
+### Naming
+
+The artifact's `--x` is `--anqer-color-x` when it is a colour and `--anqer-x`
+otherwise. Where the artifact's value is another variable, ours is a `var()` of
+our token, so it follows the scope (`--anqer-color-text` is
+`var(--anqer-color-ink)`, the light ink or the dark one).
+
+| The artifact | Ours | Tailwind utility |
+| --- | --- | --- |
+| `--on`, `--on-tint`, `--on-ink` | `--anqer-color-on`, `-on-tint`, `-on-ink` | none |
+| `--fit-1` … `--fit-5` | `--anqer-color-fit-1` … `-fit-5` | `text-fit-5`, `bg-fit-1`, … |
+| `--ai-grad`, `--ai-grad-tint` | `--anqer-ai-grad`, `--anqer-ai-grad-tint` | `bg-ai-grad`, `bg-ai-grad-tint` |
+| the end stop of `--ai-grad`, `#9b1458` | `--anqer-color-ai-grad-end` | `text-ai-grad-end`, … |
+| `--inset` | `--anqer-color-inset` | none (see below) |
+| `--text`, `--text-muted`, `--text-subtle`, `--text-on-fill`, `--text-link` | `--anqer-color-text`, `-text-muted`, … | none |
+| `--bg-page`, `--bg-surface`, `--bg-inset`, `--bg-hover`, `--bg-raised`, `--bg-selected`, `--bg-navy` | `--anqer-color-bg-page`, … | none |
+| `--line` | `--anqer-color-line` (the 0.5.0 name, already `border` in the scope) | `border-line` |
+| `--line-strong`, `--line-focus` | `--anqer-color-line-strong`, `-line-focus` | none |
+| `--action-*` (10 names) | `--anqer-color-action-*` | none |
+| `--state-*` (8 names) | `--anqer-color-state-*` | none |
+| `--primary-fill`, `--primary-hover`, `--primary-press` (dark) | `--anqer-color-primary-fill`, `-primary-fill-hover`, `-primary-fill-press` | none |
+| `--danger-fill` (dark) | `--anqer-color-danger-fill` | `bg-danger-fill` |
+| `--tertiary-*`, `--petrol-*` (fill, hover, press, ink; dark) | `--anqer-color-tertiary-*`, `--anqer-color-petrol-*` | `bg-tertiary-fill`, `text-petrol-ink`, … |
+| `--icon-teal`, `--deco`, `--nudge-navy`, `--dept-navy`, `--link-teal`, `--link-line`, `--notify-tint`, `--notify-ink` (dark) | `--anqer-color-<same>` | `text-icon-teal`, `bg-notify-tint`, … |
+| `--space-0-5`, `-5`, `-10`, `-16`, `-20` | `--anqer-space-0-5`, … | none |
+| `--radius-xs`, `--radius-2xs` | `--anqer-radius-xs`, `-2xs` | none |
+| `--duration-fast`, `--duration-slow` | `--anqer-duration-fast`, `-slow` | `duration-fast`, `duration-slow` |
+| `--focus-ring`, `--focus-ring-danger` | `--anqer-focus-ring`, `-focus-ring-danger` | `shadow-focus-ring`, `shadow-focus-ring-danger` |
+| `--stroke-*`, `--icon-xs` … `-xl`, `--avatar`, `--avatar-*`, `--hit-min` | `--anqer-<same>` | none |
+| `--weight-*`, `--leading-*`, `--tracking-*`, `--ease-*` | `--anqer-<same>` | none |
+| `--z-*`, `--opacity-*`, `--bp-*` | `--anqer-<same>` | none |
+| `--btn-*`, `--field-*`, `--chip-*`, `--tag-*`, `--card-*`, `--modal-*`, `--sheet-width`, `--menu-*`, `--tooltip-*`, `--toast-width`, `--cell-pad-*`, `--row-height*`, `--th-font`, `--sidebar-width`, `--rail-width`, `--topbar-height`, `--nav-item-height`, `--tab-pad`, `--icon-button`, `--switch-*`, `--check-*`, `--slider-*` | `--anqer-<same>` | none |
+
+Renamed against the rule: only the artifact's `--primary-hover` and
+`--primary-press`, which are `--anqer-color-primary-fill-hover` and
+`-primary-fill-press`, because our `primary-hover` and `primary-press` already
+exist. The artifact's teal button fill and our `primary` family are different
+things:
+
+- `--anqer-color-primary-fill*` and `--anqer-color-action-primary*` are the
+  artifact's values, teal on every surface, the website included. The
+  website's red call to action is `--anqer-color-action-cta`.
+- Our `primary` family (`bg-primary`, `primary-hover`, `primary-press`, …)
+  follows R11: teal in the platform, brand red inside
+  `data-anqer-surface="website"`. `@anqer/ui`'s brand primary reads it.
+  1.1.0 adds `primary-press` to it (platform `#0b6f7d`, dark `#0f7686`, the
+  artifact's press values). The artifact has no website press colour:
+  `primary-press` there is `brand-dark` (`#b3123a`, dark `#c41a43`), an open
+  question for Nick.
+
+Light values for the names the artifact sets only in dark (`tertiary-*`,
+`petrol-*`, `icon-teal`, `deco`, …) are the fallbacks its components write,
+for example `var(--link-teal, #0e7f90)`.
+
+`--anqer-color-inset` is the artifact's CSS value (`#eef2f6`, dark `#080e17`).
+`surface-inset` keeps following the "Backgrounds and whites" table
+(`#f8fafc`, dark `#17212f`), as in 1.0.0.
+
+The z-index layers are custom properties only. `--anqer-z-modal` is 90, the
+same as the 0.5.0 `z-modal` utility; the other 0.5.0 layers (`z-bar`,
+`z-rail`, `z-drawer`, `z-viewer`) are unchanged.
+
+### Why so few utilities
+
+A preset key may not replace or change the meaning of a Tailwind core key
+(`z-50`, `opacity-40`, `rounded-lg`, `ease-out`, `leading-tight`,
+`font-bold`, the spacing numbers, the breakpoints). `npm run check` fails on
+any such key in any theme section the preset extends, against the list in
+`scripts/tailwind-palettes.mjs`. `font-sans` (0.5.0) and `font-mono` (1.0.0)
+are the two listed, deliberate exceptions. Names that would read badly as
+utilities (`text-text`, `bg-bg-page`) stay custom properties:
+`bg-[var(--anqer-color-bg-page)]` reaches them.
 
 ## Tokens (0.5.0 names, the default set)
 
@@ -467,7 +557,9 @@ carry `@keyframes`, so they are not in `tokens.css`.
    when a 0.5.0 value changed (against `test/baseline-0.5.0.*`, in `tokens.css`,
    `tokens.json` and the preset's fallbacks), when `tokens.css`, `tokens.json`,
    `hex` and the preset's plugin disagree on any value, or when the preset
-   names a custom property that is defined nowhere.
+   names a custom property that is defined nowhere. Since 1.1.0 it also fails
+   when a preset key replaces a Tailwind core key, and when a property of the
+   artifact (`test/artifact-anqer.css`) has no token or a different value.
 
 The baseline files are the 0.5.0 `dist/` output. They never change: a 1.x
 release that changes a default value is a breaking change.
