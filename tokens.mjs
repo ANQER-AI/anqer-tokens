@@ -650,9 +650,17 @@ export const dsSemanticColor = {
   'bg-navy': c('neutral-fill'),
   'line-strong': c('border-strong'),
   'line-focus': c('accent-strong'),
-  // The artifact's `--primary-fill` is our `primary` (R11: brand red on the website).
-  'action-primary': c('primary'),
-  'action-primary-hover': c('primary-hover'),
+  // The artifact's teal button fill (`--primary-fill|hover|press`, set in its
+  // dark theme; light is the fallback its components write). Teal on EVERY
+  // surface, the website included: it is NOT our `primary` family, which turns
+  // brand red there (R11). Renamed because `primary-hover` and `primary-press`
+  // are already ours; README § "1.1.0".
+  'primary-fill': c('accent-strong'),
+  'primary-fill-hover': c('accent-hover'),
+  'primary-fill-press': c('accent-ink'),
+  // Teal on every surface, as in the artifact; the website's red CTA is `action-cta`.
+  'action-primary': c('primary-fill'),
+  'action-primary-hover': c('primary-fill-hover'),
   'action-secondary': c('neutral-fill'),
   'action-secondary-hover': c('ink-hover'),
   'action-accent-bg': c('petrol-fill'),
@@ -673,6 +681,9 @@ export const dsSemanticColor = {
 
 export const dsSemanticColorDark = {
   inset: '#080e17',
+  'primary-fill': '#128a9c',
+  'primary-fill-hover': '#1597aa',
+  'primary-fill-press': '#0f7686',
 };
 
 // Everything else: `--anqer-<name>`, custom properties only.

@@ -258,9 +258,8 @@ for (const [label, ext] of [['cjs', presetExt], ['esm', esm.theme.extend]]) {
 // Nick's name → ours, where the rule (`--x` → `--anqer-color-x` for a colour,
 // `--anqer-x` otherwise) does not apply.
 const RENAMED = {
-  'primary-fill': 'color-primary',
-  'primary-hover': 'color-primary-hover',
-  'primary-press': 'color-primary-press',
+  'primary-hover': 'color-primary-fill-hover',
+  'primary-press': 'color-primary-fill-press',
 };
 
 /** Splits `a, var(--b, c), d` at its top-level commas. */

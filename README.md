@@ -321,8 +321,7 @@ our token, so it follows the scope (`--anqer-color-text` is
 | `--line-strong`, `--line-focus` | `--anqer-color-line-strong`, `-line-focus` | none |
 | `--action-*` (10 names) | `--anqer-color-action-*` | none |
 | `--state-*` (8 names) | `--anqer-color-state-*` | none |
-| `--primary-fill`, `--primary-hover` (dark) | `--anqer-color-primary`, `-primary-hover` | `bg-primary`, `bg-primary-hover` |
-| `--primary-press` (dark) | `--anqer-color-primary-press` | `bg-primary-press` |
+| `--primary-fill`, `--primary-hover`, `--primary-press` (dark) | `--anqer-color-primary-fill`, `-primary-fill-hover`, `-primary-fill-press` | none |
 | `--danger-fill` (dark) | `--anqer-color-danger-fill` | `bg-danger-fill` |
 | `--tertiary-*`, `--petrol-*` (fill, hover, press, ink; dark) | `--anqer-color-tertiary-*`, `--anqer-color-petrol-*` | `bg-tertiary-fill`, `text-petrol-ink`, … |
 | `--icon-teal`, `--deco`, `--nudge-navy`, `--dept-navy`, `--link-teal`, `--link-line`, `--notify-tint`, `--notify-ink` (dark) | `--anqer-color-<same>` | `text-icon-teal`, `bg-notify-tint`, … |
@@ -335,12 +334,22 @@ our token, so it follows the scope (`--anqer-color-text` is
 | `--z-*`, `--opacity-*`, `--bp-*` | `--anqer-<same>` | none |
 | `--btn-*`, `--field-*`, `--chip-*`, `--tag-*`, `--card-*`, `--modal-*`, `--sheet-width`, `--menu-*`, `--tooltip-*`, `--toast-width`, `--cell-pad-*`, `--row-height*`, `--th-font`, `--sidebar-width`, `--rail-width`, `--topbar-height`, `--nav-item-height`, `--tab-pad`, `--icon-button`, `--switch-*`, `--check-*`, `--slider-*` | `--anqer-<same>` | none |
 
-Renamed against the rule: only the dark `--primary-fill`, `--primary-hover`
-and `--primary-press`, which are our `primary` family. They follow R11, so
-inside `data-anqer-surface="website"` they are brand red, and so is
-`--anqer-color-action-primary`. The artifact has no website press colour:
-`primary-press` there is `brand-dark` (`#b3123a`, dark `#c41a43`), an open
-question for Nick.
+Renamed against the rule: only the artifact's `--primary-hover` and
+`--primary-press`, which are `--anqer-color-primary-fill-hover` and
+`-primary-fill-press`, because our `primary-hover` and `primary-press` already
+exist. The artifact's teal button fill and our `primary` family are different
+things:
+
+- `--anqer-color-primary-fill*` and `--anqer-color-action-primary*` are the
+  artifact's values, teal on every surface, the website included. The
+  website's red call to action is `--anqer-color-action-cta`.
+- Our `primary` family (`bg-primary`, `primary-hover`, `primary-press`, …)
+  follows R11: teal in the platform, brand red inside
+  `data-anqer-surface="website"`. `@anqer/ui`'s brand primary reads it.
+  1.1.0 adds `primary-press` to it (platform `#0b6f7d`, dark `#0f7686`, the
+  artifact's press values). The artifact has no website press colour:
+  `primary-press` there is `brand-dark` (`#b3123a`, dark `#c41a43`), an open
+  question for Nick.
 
 Light values for the names the artifact sets only in dark (`tertiary-*`,
 `petrol-*`, `icon-teal`, `deco`, …) are the fallbacks its components write,
