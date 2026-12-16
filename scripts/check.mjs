@@ -343,6 +343,24 @@ let artifactCount = 0;
   compare('dark', nickDark, oursDark, Object.keys(nickDarkOnly));
 }
 
+// ── 5. white text stays readable on the red call to action (1.2.0) ───────────
+{
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const scopes = { light: dsCss, dark: { ...dsCss, ...css['html.anqer-ds[data-theme="dark"]'] } };
+  for (const [label, scope] of Object.entries(scopes)) {
+    for (const [name, want] of [['cta-fill', '#e11d3c'], ['cta-fill-hover', '#cf1a42'], ['cta-fill-press', '#b3123a']]) {
+      const value = resolveVars(scope[`color-${name}`] ?? '', scope, 'anqer-');
+      if (value !== want) fail(`${label} --anqer-color-${name} is ${value || 'missing'}, expected ${want}`);
+      else if (1.05 / (luminance(value) + 0.05) < 4.5) fail(`${label} --anqer-color-${name}: white text has a contrast below 4.5`);
+    }
+  }
+}
+
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'));
   console.error(`\n${failures.length} check(s) failed.`);

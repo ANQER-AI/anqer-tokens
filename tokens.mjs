@@ -668,6 +668,13 @@ export const dsSemanticColor = {
   'action-tertiary-bg': c('tertiary-fill'),
   'action-tertiary-fg': c('tertiary-ink'),
   'action-cta': c('brand'),
+  // A red area that carries white text, such as the website's main button. The
+  // same in light and dark, so no references: the dark `brand` (#ef3a54) gives
+  // white text a contrast of 3.9 only. Ours, not a property of the artifact's
+  // token blocks; README § "1.2.0".
+  'cta-fill': DS_BRAND,
+  'cta-fill-hover': dsColor.brand.hover,
+  'cta-fill-press': dsColor.brand.dark,
   'action-danger': c('danger-fill'),
   'state-current': c('accent-strong'),
   'state-done': c('accent-strong'),
