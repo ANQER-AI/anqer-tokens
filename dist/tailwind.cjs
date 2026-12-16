@@ -1,4 +1,4 @@
-// @anqer/tokens 1.1.0 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
+// @anqer/tokens 1.2.0 — GENERATED from tokens.mjs by scripts/build.mjs. Do not edit.
 // Tailwind CSS 3.4 preset: presets: [require('@anqer/tokens/tailwind')]
 'use strict';
 
@@ -600,6 +600,9 @@ const base = {
     "--anqer-color-action-tertiary-bg": "var(--anqer-color-tertiary-fill)",
     "--anqer-color-action-tertiary-fg": "var(--anqer-color-tertiary-ink)",
     "--anqer-color-action-cta": "var(--anqer-color-brand)",
+    "--anqer-color-cta-fill": "#e11d3c",
+    "--anqer-color-cta-fill-hover": "#cf1a42",
+    "--anqer-color-cta-fill-press": "#b3123a",
     "--anqer-color-action-danger": "var(--anqer-color-danger-fill)",
     "--anqer-color-state-current": "var(--anqer-color-accent-strong)",
     "--anqer-color-state-done": "var(--anqer-color-accent-strong)",

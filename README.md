@@ -20,7 +20,7 @@ Install a tagged version straight from GitHub:
 ```json
 {
   "dependencies": {
-    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v1.0.1"
+    "@anqer/tokens": "github:ANQER-AI/anqer-tokens#v1.2.0"
   }
 }
 ```
@@ -362,6 +362,27 @@ for example `var(--link-teal, #0e7f90)`.
 The z-index layers are custom properties only. `--anqer-z-modal` is 90, the
 same as the 0.5.0 `z-modal` utility; the other 0.5.0 layers (`z-bar`,
 `z-rail`, `z-drawer`, `z-viewer`) are unchanged.
+
+### 1.2.0: `cta-fill`, a red that carries white text
+
+Our addition, not a property of the artifact's token blocks, so the parity check
+does not cover it. `npm run check` proves its values and its contrast instead.
+
+| Token | Light and dark | White text on it |
+| --- | --- | --- |
+| `--anqer-color-cta-fill` | `#e11d3c` | 4.7 : 1 |
+| `--anqer-color-cta-fill-hover` | `#cf1a42` | 5.4 : 1 |
+| `--anqer-color-cta-fill-press` | `#b3123a` | 6.9 : 1 |
+
+`brand`, and with it `action-cta` and the website's `primary`, turn lighter in dark
+(`#ef3a54`): right for red words on a dark ground, too light under white text
+(3.9 : 1). The artifact's website stylesheet (`css/site.css`) therefore writes
+`#e11d3c` by hand for dark buttons. Use `cta-fill` for an area with white text
+and `brand` for red text.
+
+The artifact's dark button does not react to hover or press, because that rule
+wins over the others; ours takes the light values there. The tokens exist inside
+`html.anqer-ds` on every surface, as custom properties only.
 
 ### Why so few utilities
 
